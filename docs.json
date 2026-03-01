@@ -91,7 +91,12 @@
               "advanced/code-execution",
               "advanced/streaming",
               "advanced/authentication",
-              "advanced/telemetry"
+              "advanced/telemetry",
+              "advanced/plugins",
+              "advanced/evaluation",
+              "advanced/scheduling",
+              "advanced/workflows",
+              "advanced/unified-memory"
             ]
           },
           {
