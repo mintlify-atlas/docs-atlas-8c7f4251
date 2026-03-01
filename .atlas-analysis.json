@@ -1,0 +1,200 @@
+{
+  "projectType": "framework",
+  "projectName": "ADK-TS",
+  "projectDescription": "A comprehensive TypeScript framework for building sophisticated AI agents with multi-LLM support, advanced tools, and flexible conversation flows",
+  "theme": "palm",
+  "primaryColor": "#6366f1",
+  "lightColor": "#818cf8",
+  "darkColor": "#4f46e5",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/agents",
+              "concepts/models",
+              "concepts/tools",
+              "concepts/sessions",
+              "concepts/memory",
+              "concepts/flows"
+            ]
+          },
+          {
+            "group": "Agents",
+            "pages": [
+              "agents/agent-builder",
+              "agents/llm-agent",
+              "agents/workflow-agents",
+              "agents/loop-agent",
+              "agents/langgraph-agent"
+            ]
+          },
+          {
+            "group": "Models & Providers",
+            "pages": [
+              "models/overview",
+              "models/openai",
+              "models/anthropic",
+              "models/google",
+              "models/ai-sdk",
+              "models/registry"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "tools/overview",
+              "tools/creating-tools",
+              "tools/built-in-tools",
+              "tools/function-tools",
+              "tools/mcp-integration"
+            ]
+          },
+          {
+            "group": "Memory & State",
+            "pages": [
+              "memory/overview",
+              "memory/memory-services",
+              "memory/session-management",
+              "memory/state-management",
+              "memory/artifacts"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "advanced/flows-processors",
+              "advanced/planning",
+              "advanced/code-execution",
+              "advanced/streaming",
+              "advanced/authentication",
+              "advanced/telemetry"
+            ]
+          },
+          {
+            "group": "CLI Tool",
+            "pages": [
+              "cli/overview",
+              "cli/commands",
+              "cli/templates"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/simple-agent",
+              "examples/multi-agent",
+              "examples/tools-example",
+              "examples/memory-example",
+              "examples/database-sessions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core Classes",
+            "pages": [
+              "api/agent-builder",
+              "api/base-agent",
+              "api/llm-agent",
+              "api/invocation-context"
+            ]
+          },
+          {
+            "group": "Models",
+            "pages": [
+              "api/base-llm",
+              "api/llm-request",
+              "api/llm-response",
+              "api/llm-registry"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "api/base-tool",
+              "api/tool-context",
+              "api/function-declaration"
+            ]
+          },
+          {
+            "group": "Sessions & Memory",
+            "pages": [
+              "api/session",
+              "api/session-service",
+              "api/memory-service",
+              "api/artifact-service"
+            ]
+          },
+          {
+            "group": "Events & Flows",
+            "pages": [
+              "api/event",
+              "api/event-actions",
+              "api/base-llm-flow"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multi-provider LLM support (OpenAI, Anthropic, Google, AI SDK)",
+    "Extensible tool system with declarative schemas",
+    "Advanced agent reasoning with planning capabilities",
+    "Real-time streaming and user interactions",
+    "Flexible authentication mechanisms",
+    "Persistent memory and session management",
+    "Multi-agent orchestration (sequential, parallel, loop-based)",
+    "MCP (Model Context Protocol) integration",
+    "Code execution environments",
+    "Comprehensive telemetry and observability"
+  ],
+  "publicApiSurface": [
+    "AgentBuilder",
+    "LlmAgent",
+    "BaseAgent",
+    "LoopAgent",
+    "ParallelAgent",
+    "SequentialAgent",
+    "LangGraphAgent",
+    "BaseTool",
+    "FunctionTool",
+    "BaseLlm",
+    "OpenAiLlm",
+    "AnthropicLlm",
+    "GoogleLlm",
+    "AiSdkLlm",
+    "LlmRegistry",
+    "BaseSessionService",
+    "InMemorySessionService",
+    "BaseMemoryService",
+    "InMemoryMemoryService",
+    "BaseArtifactService",
+    "InMemoryArtifactService",
+    "BasePlanner",
+    "Runner",
+    "Session",
+    "State",
+    "Event",
+    "EventActions",
+    "LlmRequest",
+    "LlmResponse",
+    "InvocationContext",
+    "ToolContext"
+  ]
+}
