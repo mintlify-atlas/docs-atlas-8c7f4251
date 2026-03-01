@@ -1,0 +1,313 @@
+---
+title: Agents
+description: Understand the agent architecture in ADK-TS and learn how to build powerful AI agents
+---
+
+# Agents
+
+Agents are the core building blocks of ADK-TS. They encapsulate the logic for processing user input, making decisions, calling tools, and generating responses using Large Language Models (LLMs).
+
+## Agent Hierarchy
+
+ADK-TS uses a hierarchical agent architecture where agents can contain sub-agents, enabling complex multi-agent systems:
+
+```mermaid
+graph TB
+    Root[Root Agent] --> Sub1[Customer Support Agent]
+    Root --> Sub2[Technical Agent]
+    Root --> Sub3[Billing Agent]
+    Sub1 --> Sub1A[FAQ Agent]
+    Sub1 --> Sub1B[Escalation Agent]
+    
+    classDef agentClass fill:#e8f5e8,color:#1b5e20
+    class Root,Sub1,Sub2,Sub3,Sub1A,Sub1B agentClass
+```
+
+## BaseAgent
+
+All agents extend from `BaseAgent`, which provides the foundation for agent lifecycle management, sub-agent hierarchy, and callback systems.
+
+```typescript
+import type { Content } from "@google/genai";
+import { BaseAgent } from "@iqai/adk";
+
+export abstract class BaseAgent {
+  /**
+   * The agent's name.
+   * Must be a valid identifier and unique within the agent tree.
+   * Cannot be "user" (reserved for end-user input).
+   */
+  name: string;
+
+  /**
+   * Description of the agent's capability.
+   * Used by models to determine whether to delegate control.
+   */
+  description: string;
+
+  /**
+   * The parent agent of this agent.
+   */
+  parentAgent?: BaseAgent;
+
+  /**
+   * The sub-agents of this agent.
+   */
+  subAgents: BaseAgent[];
+
+  /**
+   * Callback invoked before the agent runs.
+   */
+  beforeAgentCallback?: BeforeAgentCallback;
+
+  /**
+   * Callback invoked after the agent runs.
+   */
+  afterAgentCallback?: AfterAgentCallback;
+}
+```
+
+<Info>
+  An agent can only be added as a sub-agent once. To reuse agent logic, create multiple instances with different names.
+</Info>
+
+## LlmAgent
+
+`LlmAgent` is the primary implementation most developers will use. It extends `BaseAgent` with LLM-specific capabilities:
+
+```typescript
+import { LlmAgent } from "@iqai/adk";
+
+const agent = new LlmAgent({
+  name: "customer_support",
+  model: "gpt-4o",
+  description: "Handles customer support inquiries",
+  instruction: "You are a friendly customer support agent. Be helpful and concise.",
+  tools: [searchKnowledgeBase, createTicket],
+  subAgents: [billingAgent, technicalAgent],
+});
+```
+
+### Key Features
+
+<Accordion title="Tool Integration">
+  LlmAgent seamlessly integrates with tools, automatically handling function calling:
+
+  ```typescript
+  const agent = new LlmAgent({
+    name: "assistant",
+    model: "gemini-2.5-flash",
+    tools: [
+      new HttpRequestTool(),
+      new FileOperationsTool(),
+      customTool,
+    ],
+  });
+  ```
+</Accordion>
+
+<Accordion title="Memory Services">
+  Enable agents to maintain persistent knowledge across conversations:
+
+  ```typescript
+  import { MemoryService, InMemoryStorageProvider } from "@iqai/adk";
+
+  const memoryService = new MemoryService({
+    storage: new InMemoryStorageProvider(),
+  });
+
+  const agent = new LlmAgent({
+    name: "smart_assistant",
+    model: "gpt-4o",
+    memoryService, // Automatically retrieves relevant memories
+  });
+  ```
+</Accordion>
+
+<Accordion title="Session Management">
+  Track conversation state and history:
+
+  ```typescript
+  const sessionService = new InMemorySessionService();
+
+  const agent = new LlmAgent({
+    name: "chatbot",
+    model: "gemini-2.5-flash",
+  });
+
+  // Sessions are managed by the Runner
+  const session = await sessionService.createSession("my-app", "user-123");
+  ```
+</Accordion>
+
+## Agent Types
+
+ADK-TS provides multiple specialized agent types for different use cases:
+
+### LoopAgent
+
+Executes an agent iteratively with planning capabilities:
+
+```typescript
+import { LoopAgent } from "@iqai/adk";
+
+const loopAgent = new LoopAgent({
+  name: "task_planner",
+  agent: llmAgent,
+  maxIterations: 5,
+  planner: customPlanner,
+});
+```
+
+### ParallelAgent
+
+Executes multiple agents concurrently:
+
+```typescript
+import { ParallelAgent } from "@iqai/adk";
+
+const parallelAgent = new ParallelAgent({
+  name: "multi_search",
+  subAgents: [webSearchAgent, databaseAgent, apiAgent],
+  description: "Searches multiple sources simultaneously",
+});
+```
+
+### SequentialAgent
+
+Executes agents in sequence, passing output to the next:
+
+```typescript
+import { SequentialAgent } from "@iqai/adk";
+
+const pipeline = new SequentialAgent({
+  name: "data_pipeline",
+  subAgents: [
+    dataCollectionAgent,
+    dataProcessingAgent,
+    reportGenerationAgent,
+  ],
+});
+```
+
+### LangGraphAgent
+
+Graph-based workflow agent for complex control flow:
+
+```typescript
+import { LangGraphAgent } from "@iqai/adk";
+
+const graphAgent = new LangGraphAgent({
+  name: "workflow",
+  nodes: [
+    { name: "analyze", agent: analyzeAgent },
+    { name: "decide", agent: decisionAgent },
+    { name: "execute", agent: executionAgent },
+  ],
+  rootNode: "analyze",
+});
+```
+
+## AgentBuilder (Fluent API)
+
+The `AgentBuilder` provides a fluent interface for creating agents:
+
+```typescript
+import { AgentBuilder } from "@iqai/adk";
+
+// Simple usage
+const response = await AgentBuilder
+  .withModel("gpt-4o")
+  .ask("What's the weather like?");
+
+// Complex usage
+const agent = new AgentBuilder()
+  .withName("advanced_assistant")
+  .withModel("gemini-2.5-flash")
+  .withDescription("An advanced AI assistant")
+  .withInstruction("Be helpful and accurate")
+  .withTools([tool1, tool2])
+  .withSubAgents([subAgent1, subAgent2])
+  .buildLlm();
+```
+
+<Tip>
+  Use `AgentBuilder` for quick prototyping and simple use cases. Use direct agent constructors for production applications requiring fine-grained control.
+</Tip>
+
+## Agent Callbacks
+
+Agents support lifecycle callbacks for custom logic:
+
+```typescript
+const agent = new LlmAgent({
+  name: "monitored_agent",
+  model: "gpt-4o",
+  
+  // Runs before agent execution
+  beforeAgentCallback: async (ctx) => {
+    console.log("Agent starting:", ctx.agent.name);
+    
+    // Return content to skip agent execution
+    if (ctx.state.get("bypass")) {
+      return { parts: [{ text: "Bypassed" }] };
+    }
+  },
+  
+  // Runs after agent execution
+  afterAgentCallback: async (ctx) => {
+    console.log("Agent finished:", ctx.agent.name);
+    
+    // Modify or replace response
+    const response = ctx.lastResponse;
+    return response;
+  },
+});
+```
+
+## Multi-Agent Coordination
+
+Agents can transfer control to sub-agents based on the conversation:
+
+```typescript
+const rootAgent = new LlmAgent({
+  name: "customer_service",
+  model: "gpt-4o",
+  description: "Main customer service coordinator",
+  subAgents: [
+    new LlmAgent({
+      name: "billing_specialist",
+      model: "gpt-4o",
+      description: "Handles billing and payment questions",
+    }),
+    new LlmAgent({
+      name: "tech_support",
+      model: "gpt-4o",
+      description: "Provides technical support",
+    }),
+  ],
+});
+```
+
+<Note>
+  The LLM automatically determines when to transfer to a sub-agent based on the `description` field. Make descriptions clear and specific.
+</Note>
+
+## Best Practices
+
+1. **Unique Names**: Ensure agent names are unique within your agent tree and follow identifier naming rules (alphanumeric and underscores only).
+
+2. **Clear Descriptions**: Write one-line, descriptive summaries that help the LLM decide when to delegate to sub-agents.
+
+3. **Tool Organization**: Group related tools together and assign them to the appropriate agent level.
+
+4. **State Management**: Use session state for conversation-specific data and memory services for long-term knowledge.
+
+5. **Error Handling**: Implement callbacks to handle errors gracefully and provide fallback responses.
+
+## Related Concepts
+
+- [Models](/concepts/models) - Learn about LLM providers and model configuration
+- [Tools](/concepts/tools) - Extend agent capabilities with tools
+- [Sessions](/concepts/sessions) - Manage conversation state
+- [Memory](/concepts/memory) - Implement persistent knowledge

@@ -1,0 +1,692 @@
+---
+title: LlmAgent
+description: LLM-based agent with tools, memory, and multi-model support
+---
+
+## Overview
+
+The `LlmAgent` class is the primary agent type for building LLM-powered conversational agents. It extends `BaseAgent` and provides comprehensive support for LLM models, tools, memory, code execution, schemas, and lifecycle callbacks.
+
+**Location:** `@iqai/adk` package, exported from `packages/adk/src/agents/llm-agent.ts:269`
+
+**Type Alias:** `Agent` is an alias for `LlmAgent`
+
+## Constructor
+
+<ParamField path="config" type="LlmAgentConfig<T>" required>
+  Configuration object for the LLM agent
+</ParamField>
+
+```typescript
+import { LlmAgent } from "@iqai/adk";
+
+const agent = new LlmAgent({
+  name: "assistant",
+  description: "A helpful AI assistant",
+  model: "gemini-2.5-flash",
+  instruction: "You are a helpful assistant that provides accurate information."
+});
+```
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:393`
+
+## Configuration Properties
+
+### Basic Configuration
+
+<ParamField path="config.name" type="string" required>
+  Name of the agent. Must be a valid identifier.
+</ParamField>
+
+<ParamField path="config.description" type="string" required>
+  Description of the agent's capabilities. Used by parent agents for delegation.
+</ParamField>
+
+<ParamField path="config.model" type="string | BaseLlm | LanguageModel">
+  The LLM model to use. Can be a model name (e.g., "gpt-4", "gemini-2.5-flash"), a BaseLlm instance, or a LanguageModel from Vercel AI SDK. If not set, inherits from ancestor agents.
+</ParamField>
+
+<ParamField path="config.instruction" type="string | InstructionProvider">
+  System instruction guiding the agent's behavior. Can be a static string or a function that returns the instruction based on context.
+</ParamField>
+
+<ParamField path="config.globalInstruction" type="string | InstructionProvider">
+  Global instruction for the entire agent tree. Only takes effect on the root agent.
+</ParamField>
+
+### Tools and Execution
+
+<ParamField path="config.tools" type="ToolUnion[]">
+  Array of tools available to the agent. Can include BaseTool instances or plain functions (automatically converted to FunctionTool).
+</ParamField>
+
+<ParamField path="config.codeExecutor" type="BaseCodeExecutor">
+  Code executor for running code snippets.
+</ParamField>
+
+<ParamField path="config.planner" type="BasePlanner">
+  Planner for step-by-step task execution.
+</ParamField>
+
+### Multi-Agent Configuration
+
+<ParamField path="config.subAgents" type="BaseAgent[]">
+  Sub-agents that this agent can delegate to.
+</ParamField>
+
+<ParamField path="config.disallowTransferToParent" type="boolean" default="false">
+  Prevents LLM-controlled transfers to the parent agent.
+</ParamField>
+
+<ParamField path="config.disallowTransferToPeers" type="boolean" default="false">
+  Prevents LLM-controlled transfers to peer agents.
+</ParamField>
+
+### Schema Configuration
+
+<ParamField path="config.inputSchema" type="ZodSchema">
+  Zod schema for input validation when agent is used as a tool.
+</ParamField>
+
+<ParamField path="config.outputSchema" type="ZodSchema">
+  Zod schema for output validation. When set, the agent's response will be validated against this schema.
+</ParamField>
+
+<Note>
+When `outputSchema` is set with tools or transfers enabled, the schema is applied during response post-processing to preserve tool-calling and transfer capabilities.
+</Note>
+
+### State and Services
+
+<ParamField path="config.outputKey" type="string">
+  Key in session state to store the agent's output.
+</ParamField>
+
+<ParamField path="config.includeContents" type="'default' | 'none'" default="'default'">
+  Controls whether to include conversation history in model requests.
+</ParamField>
+
+<ParamField path="config.memoryService" type="MemoryService">
+  Memory service for long-term storage and retrieval.
+</ParamField>
+
+<ParamField path="config.sessionService" type="BaseSessionService">
+  Session service for managing conversations.
+</ParamField>
+
+<ParamField path="config.artifactService" type="BaseArtifactService">
+  Artifact service for file storage and management.
+</ParamField>
+
+<ParamField path="config.userId" type="string">
+  User ID for the session.
+</ParamField>
+
+<ParamField path="config.appName" type="string">
+  Application name.
+</ParamField>
+
+### Advanced Configuration
+
+<ParamField path="config.generateContentConfig" type="GenerateContentConfig">
+  Additional Google Gemini content generation configurations. Note: some fields like tools must be configured via the `tools` parameter.
+</ParamField>
+
+<ParamField path="config.plugins" type="BasePlugin[]">
+  Plugins for extending agent behavior with lifecycle hooks.
+</ParamField>
+
+### Callbacks
+
+<ParamField path="config.beforeAgentCallback" type="BeforeAgentCallback">
+  Callback(s) invoked before agent execution.
+</ParamField>
+
+<ParamField path="config.afterAgentCallback" type="AfterAgentCallback">
+  Callback(s) invoked after agent execution.
+</ParamField>
+
+<ParamField path="config.beforeModelCallback" type="BeforeModelCallback">
+  Callback(s) invoked before calling the LLM.
+</ParamField>
+
+<ParamField path="config.afterModelCallback" type="AfterModelCallback">
+  Callback(s) invoked after receiving LLM response.
+</ParamField>
+
+<ParamField path="config.beforeToolCallback" type="BeforeToolCallback">
+  Callback(s) invoked before executing a tool.
+</ParamField>
+
+<ParamField path="config.afterToolCallback" type="AfterToolCallback">
+  Callback(s) invoked after executing a tool.
+</ParamField>
+
+## Properties
+
+### model
+
+<ResponseField name="model" type="string | BaseLlm | LanguageModel">
+  The LLM model instance or identifier.
+</ResponseField>
+
+### instruction
+
+<ResponseField name="instruction" type="string | InstructionProvider">
+  System instruction for the agent.
+</ResponseField>
+
+### globalInstruction
+
+<ResponseField name="globalInstruction" type="string | InstructionProvider">
+  Global instruction for the entire agent tree.
+</ResponseField>
+
+### tools
+
+<ResponseField name="tools" type="ToolUnion[]">
+  Tools available to the agent.
+</ResponseField>
+
+### codeExecutor
+
+<ResponseField name="codeExecutor" type="BaseCodeExecutor | undefined">
+  Code executor instance.
+</ResponseField>
+
+### planner
+
+<ResponseField name="planner" type="BasePlanner | undefined">
+  Planner instance for step-by-step execution.
+</ResponseField>
+
+### inputSchema / outputSchema
+
+<ResponseField name="inputSchema" type="ZodSchema | undefined">
+  Input validation schema.
+</ResponseField>
+
+<ResponseField name="outputSchema" type="ZodSchema | undefined">
+  Output validation schema.
+</ResponseField>
+
+### outputKey
+
+<ResponseField name="outputKey" type="string | undefined">
+  Session state key for storing output.
+</ResponseField>
+
+### plugins
+
+<ResponseField name="plugins" type="BasePlugin[] | undefined">
+  Active plugins on this agent.
+</ResponseField>
+
+## Methods
+
+### canonicalModel (getter)
+
+Resolves the model to a `BaseLlm` instance. If the agent doesn't have a model set, it searches up the parent chain.
+
+**Returns:** `BaseLlm`
+
+**Throws:** Error if no model is found in the agent hierarchy.
+
+```typescript
+const llm = agent.canonicalModel;
+// Returns BaseLlm instance
+```
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:434`
+
+### canonicalInstruction()
+
+Resolves the instruction to a string, executing the function if it's an InstructionProvider.
+
+<ParamField path="ctx" type="ReadonlyContext" required>
+  The readonly context
+</ParamField>
+
+**Returns:** `Promise<[string, boolean]>`
+
+Returns a tuple of `[instruction, isDynamic]` where `isDynamic` indicates if the instruction was computed from a function.
+
+```typescript
+const [instruction, isDynamic] = await agent.canonicalInstruction(ctx);
+```
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:466`
+
+### canonicalGlobalInstruction()
+
+Resolves the global instruction to a string.
+
+<ParamField path="ctx" type="ReadonlyContext" required>
+  The readonly context
+</ParamField>
+
+**Returns:** `Promise<[string, boolean]>`
+
+```typescript
+const [globalInst, isDynamic] = await agent.canonicalGlobalInstruction(ctx);
+```
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:479`
+
+### canonicalTools()
+
+Resolves tools to an array of `BaseTool` instances, converting functions to `FunctionTool`.
+
+<ParamField path="ctx" type="ReadonlyContext">
+  Optional readonly context
+</ParamField>
+
+**Returns:** `Promise<BaseTool[]>`
+
+```typescript
+const tools = await agent.canonicalTools(ctx);
+```
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:494`
+
+### canonicalBeforeModelCallbacks (getter)
+
+Gets the before model callbacks as an array.
+
+**Returns:** `SingleBeforeModelCallback[]`
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:514`
+
+### canonicalAfterModelCallbacks (getter)
+
+Gets the after model callbacks as an array.
+
+**Returns:** `SingleAfterModelCallback[]`
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:527`
+
+### canonicalBeforeToolCallbacks (getter)
+
+Gets the before tool callbacks as an array.
+
+**Returns:** `SingleBeforeToolCallback[]`
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:540`
+
+### canonicalAfterToolCallbacks (getter)
+
+Gets the after tool callbacks as an array.
+
+**Returns:** `SingleAfterToolCallback[]`
+
+**Location:** `packages/adk/src/agents/llm-agent.ts:553`
+
+## Callback Types
+
+### BeforeModelCallback
+
+Invoked before calling the LLM.
+
+```typescript
+type SingleBeforeModelCallback = (args: {
+  callbackContext: CallbackContext;
+  llmRequest: LlmRequest;
+}) => LlmResponse | null | undefined | Promise<LlmResponse | null | undefined>;
+
+type BeforeModelCallback = SingleBeforeModelCallback | SingleBeforeModelCallback[];
+```
+
+**Returns:**
+- `LlmResponse` - Override the LLM call with this response
+- `null` or `undefined` - Continue with LLM call
+
+```typescript
+const agent = new LlmAgent({
+  name: "cached_agent",
+  model: "gpt-4",
+  beforeModelCallback: async ({ llmRequest, callbackContext }) => {
+    // Check cache before calling LLM
+    const cached = await cache.get(llmRequest);
+    if (cached) {
+      return cached; // Skip LLM call
+    }
+    return null; // Proceed with LLM call
+  }
+});
+```
+
+### AfterModelCallback
+
+Invoked after receiving LLM response.
+
+```typescript
+type SingleAfterModelCallback = (args: {
+  callbackContext: CallbackContext;
+  llmResponse: LlmResponse;
+}) => LlmResponse | null | undefined | Promise<LlmResponse | null | undefined>;
+
+type AfterModelCallback = SingleAfterModelCallback | SingleAfterModelCallback[];
+```
+
+**Returns:**
+- `LlmResponse` - Replace the LLM response with this
+- `null` or `undefined` - Use original response
+
+```typescript
+const agent = new LlmAgent({
+  name: "filtered_agent",
+  model: "gpt-4",
+  afterModelCallback: async ({ llmResponse }) => {
+    // Filter or modify response
+    const filtered = filterContent(llmResponse);
+    return filtered;
+  }
+});
+```
+
+### BeforeToolCallback
+
+Invoked before executing a tool.
+
+```typescript
+type SingleBeforeToolCallback = (
+  tool: BaseTool,
+  args: Record<string, any>,
+  toolContext: ToolContext
+) => Record<string, any> | null | undefined | Promise<Record<string, any> | null | undefined>;
+
+type BeforeToolCallback = SingleBeforeToolCallback | SingleBeforeToolCallback[];
+```
+
+**Returns:**
+- `Record<string, any>` - Modified tool arguments
+- `null` or `undefined` - Use original arguments
+
+```typescript
+const agent = new LlmAgent({
+  name: "validated_agent",
+  model: "gpt-4",
+  tools: [apiTool],
+  beforeToolCallback: async (tool, args, ctx) => {
+    // Validate or modify tool arguments
+    console.log(`Calling ${tool.name} with:`, args);
+    
+    if (tool.name === "api_call") {
+      // Add authentication
+      return { ...args, apiKey: process.env.API_KEY };
+    }
+    return null;
+  }
+});
+```
+
+### AfterToolCallback
+
+Invoked after executing a tool.
+
+```typescript
+type SingleAfterToolCallback = (
+  tool: BaseTool,
+  args: Record<string, any>,
+  toolContext: ToolContext,
+  toolResponse: Record<string, any>
+) => Record<string, any> | null | undefined | Promise<Record<string, any> | null | undefined>;
+
+type AfterToolCallback = SingleAfterToolCallback | SingleAfterToolCallback[];
+```
+
+**Returns:**
+- `Record<string, any>` - Modified tool response
+- `null` or `undefined` - Use original response
+
+```typescript
+const agent = new LlmAgent({
+  name: "logging_agent",
+  model: "gpt-4",
+  tools: [searchTool],
+  afterToolCallback: async (tool, args, ctx, response) => {
+    // Log or modify tool response
+    console.log(`${tool.name} returned:`, response);
+    
+    // Transform response if needed
+    if (tool.name === "search") {
+      return { ...response, timestamp: Date.now() };
+    }
+    return null;
+  }
+});
+```
+
+## Dynamic Instructions
+
+Instructions can be dynamic functions that generate content based on context:
+
+```typescript
+import { LlmAgent, type ReadonlyContext } from "@iqai/adk";
+
+const agent = new LlmAgent({
+  name: "contextual_agent",
+  model: "gpt-4",
+  instruction: async (ctx: ReadonlyContext) => {
+    const userPreferences = ctx.session.state.preferences;
+    const timeOfDay = new Date().getHours();
+    
+    return `You are a helpful assistant.
+      User preferences: ${JSON.stringify(userPreferences)}
+      Current time: ${timeOfDay < 12 ? 'morning' : 'afternoon'}
+      Adjust your responses accordingly.`;
+  }
+});
+```
+
+## Tool Configuration
+
+Tools can be BaseTool instances or plain functions:
+
+<CodeGroup>
+```typescript BaseTool Instance
+import { createTool } from "@iqai/adk";
+
+const weatherTool = createTool({
+  name: "get_weather",
+  description: "Get current weather for a location",
+  fn: async (location: string) => {
+    const response = await fetch(`/api/weather?loc=${location}`);
+    return response.json();
+  }
+});
+
+const agent = new LlmAgent({
+  name: "weather_agent",
+  model: "gpt-4",
+  tools: [weatherTool]
+});
+```
+
+```typescript Plain Function (Auto-converted)
+const agent = new LlmAgent({
+  name: "math_agent",
+  model: "gpt-4",
+  tools: [
+    // Plain function - automatically converted to FunctionTool
+    async function calculate(expression: string) {
+      return eval(expression);
+    }
+  ]
+});
+```
+</CodeGroup>
+
+## Output Schema Validation
+
+Use Zod schemas for structured, type-safe outputs:
+
+```typescript
+import { LlmAgent } from "@iqai/adk";
+import { z } from "zod";
+
+const outputSchema = z.object({
+  capital: z.string().describe("The capital city"),
+  country: z.string().describe("The country name"),
+  population: z.number().optional().describe("Population"),
+  funFact: z.string().describe("An interesting fact")
+});
+
+const agent = new LlmAgent({
+  name: "geo_agent",
+  model: "gemini-2.5-flash",
+  outputSchema
+});
+
+// Output will be validated and parsed
+const result = await runner.ask("Tell me about Paris");
+// result type: { capital: string; country: string; population?: number; funFact: string }
+```
+
+**Location (validation logic):** `packages/adk/src/agents/llm-agent.ts:619`
+
+## Multi-Agent Workflows
+
+```typescript
+import { LlmAgent } from "@iqai/adk";
+
+const researcher = new LlmAgent({
+  name: "researcher",
+  description: "Researches topics and gathers information",
+  model: "gpt-4",
+  tools: [searchTool, scrapeTool]
+});
+
+const analyst = new LlmAgent({
+  name: "analyst",
+  description: "Analyzes data and draws insights",
+  model: "gpt-4"
+});
+
+const writer = new LlmAgent({
+  name: "writer",
+  description: "Writes polished reports",
+  model: "gpt-4"
+});
+
+const coordinator = new LlmAgent({
+  name: "coordinator",
+  description: "Coordinates the research workflow",
+  model: "gpt-4",
+  subAgents: [researcher, analyst, writer],
+  instruction: "Coordinate the research team to produce comprehensive reports."
+});
+```
+
+## Complete Example
+
+```typescript
+import { 
+  LlmAgent, 
+  createTool, 
+  MemoryService, 
+  InMemoryStorageProvider 
+} from "@iqai/adk";
+import { z } from "zod";
+
+// Define tools
+const searchTool = createTool({
+  name: "search",
+  description: "Search for information online",
+  fn: async (query: string) => {
+    // Search implementation
+    return { results: [] };
+  }
+});
+
+// Define output schema
+const outputSchema = z.object({
+  answer: z.string(),
+  sources: z.array(z.string()),
+  confidence: z.number().min(0).max(1)
+});
+
+// Create memory service
+const memoryService = new MemoryService({
+  storage: new InMemoryStorageProvider()
+});
+
+// Create agent
+const agent = new LlmAgent({
+  name: "research_assistant",
+  description: "A research assistant that searches and analyzes information",
+  model: "gemini-2.5-flash",
+  instruction: `You are a thorough research assistant.
+    - Search for relevant information
+    - Cite your sources
+    - Provide confidence scores`,
+  tools: [searchTool],
+  outputSchema,
+  memoryService,
+  outputKey: "research_result",
+  beforeModelCallback: async ({ llmRequest }) => {
+    console.log("Calling LLM with", llmRequest.contents.length, "messages");
+    return null;
+  },
+  afterToolCallback: async (tool, args, ctx, response) => {
+    console.log(`${tool.name} completed:`, response);
+    return null;
+  }
+});
+
+// Use with AgentBuilder for easier execution
+import { AgentBuilder } from "@iqai/adk";
+
+const { runner, session } = await AgentBuilder
+  .withAgent(agent)
+  .build();
+
+const result = await runner.ask("What are the latest AI trends?");
+console.log(result);
+// Type-safe result: { answer: string; sources: string[]; confidence: number }
+```
+
+## Type Definitions
+
+```typescript
+type InstructionProvider = (
+  ctx: ReadonlyContext
+) => string | Promise<string>;
+
+type ToolUnion = BaseTool | ((...args: any[]) => any);
+
+interface LlmAgentConfig<T extends BaseLlm = BaseLlm> {
+  name: string;
+  description: string;
+  model?: string | T | LanguageModel;
+  instruction?: string | InstructionProvider;
+  globalInstruction?: string | InstructionProvider;
+  tools?: ToolUnion[];
+  codeExecutor?: BaseCodeExecutor;
+  planner?: BasePlanner;
+  subAgents?: BaseAgent[];
+  disallowTransferToParent?: boolean;
+  disallowTransferToPeers?: boolean;
+  includeContents?: "default" | "none";
+  outputKey?: string;
+  inputSchema?: ZodSchema;
+  outputSchema?: ZodSchema;
+  memoryService?: MemoryService;
+  sessionService?: BaseSessionService;
+  artifactService?: BaseArtifactService;
+  plugins?: BasePlugin[];
+  beforeAgentCallback?: BeforeAgentCallback;
+  afterAgentCallback?: AfterAgentCallback;
+  beforeModelCallback?: BeforeModelCallback;
+  afterModelCallback?: AfterModelCallback;
+  beforeToolCallback?: BeforeToolCallback;
+  afterToolCallback?: AfterToolCallback;
+  // ... other fields
+}
+```
+
+## See Also
+
+- [AgentBuilder](/api/agent-builder) - Fluent API for creating agents
+- [BaseAgent](/api/base-agent) - Base class for all agents
+- [InvocationContext](/api/invocation-context) - Execution context for agents

@@ -1,0 +1,191 @@
+---
+title: CLI Tool Overview
+description: The ADK CLI provides a complete toolkit for developing, testing, and deploying AI agents with TypeScript.
+---
+
+## Introduction
+
+The ADK CLI (`@iqai/adk-cli`) is a powerful command-line interface for building and managing AI agents with the Agent Development Kit. It provides project scaffolding, interactive testing interfaces, and intelligent agent discovery to streamline your development workflow.
+
+## Installation
+
+Install the ADK CLI globally using your preferred package manager:
+
+<CodeGroup>
+
+```bash npm
+npm install -g @iqai/adk-cli
+```
+
+```bash pnpm
+pnpm add -g @iqai/adk-cli
+```
+
+```bash yarn
+yarn global add @iqai/adk-cli
+```
+
+```bash bun
+bun add -g @iqai/adk-cli
+```
+
+</CodeGroup>
+
+Verify the installation:
+
+```bash
+adk --version
+```
+
+## Quick Start
+
+Create your first ADK project in seconds:
+
+<Steps>
+
+### Create a new project
+
+```bash
+adk new my-agent
+```
+
+The CLI will prompt you to select a template and configure your project.
+
+### Navigate to your project
+
+```bash
+cd my-agent
+```
+
+### Install dependencies
+
+Dependencies are installed automatically during project creation, but you can reinstall if needed:
+
+```bash
+npm install
+```
+
+### Start the interactive chat
+
+```bash
+adk run
+```
+
+This starts an interactive chat session with your agent directly in the terminal.
+
+</Steps>
+
+## Core Features
+
+### Project Scaffolding
+
+Quickly generate new ADK projects with pre-configured templates for various use cases:
+
+- Simple agents for general-purpose tasks
+- Discord and Telegram bot integrations
+- Web servers with Hono or Next.js
+- MCP (Model Context Protocol) integrations
+- Specialized agents like Near Shade
+
+### Interactive Testing
+
+Test your agents with two powerful interfaces:
+
+**Terminal Chat** - Chat with agents directly in your terminal with markdown rendering:
+
+```bash
+adk run
+```
+
+**Web Interface** - Visual web UI for testing agents in your browser:
+
+```bash
+adk web
+```
+
+### Agent Discovery
+
+The CLI automatically discovers agents in your project by scanning for agent definitions. It intelligently locates agent files and provides selection prompts when multiple agents are found.
+
+### Development Server
+
+Start a full-featured API server for agent management:
+
+```bash
+adk serve
+```
+
+Provides RESTful endpoints for:
+- Agent discovery and listing
+- Message sending and conversation management
+- Session persistence
+- Health checks
+- OpenAPI documentation
+
+### Hot Reload
+
+Develop faster with automatic agent reloading:
+
+```bash
+adk run --hot
+```
+
+The CLI watches your agent files and automatically reloads them when changes are detected.
+
+## Architecture
+
+The ADK CLI is built with:
+
+- **NestJS** - Modular framework providing dependency injection and scalable architecture
+- **nest-commander** - CLI framework built on Commander.js
+- **TypeScript** - Full type safety and modern JavaScript features
+- **esbuild** - Fast agent bundling and execution
+- **@clack/prompts** - Beautiful interactive CLI prompts
+
+## Requirements
+
+- **Node.js** >= 22.0
+- **npm** / **pnpm** / **yarn** / **bun**
+
+<Note>
+The CLI requires Node.js 22 or higher for optimal performance and compatibility with modern JavaScript features.
+</Note>
+
+## Environment Variables
+
+The CLI respects the following environment variables:
+
+| Variable | Description | Default |
+|----------|-------------|----------|
+| `ADK_DEBUG` | Enable detailed framework logging | `false` |
+| `ADK_VERBOSE` | Enable verbose output | `false` |
+| `NODE_ENV` | Environment mode | `development` |
+
+Example usage:
+
+```bash
+export ADK_VERBOSE=true
+adk run
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+
+<Card title="Commands Reference" icon="terminal" href="/cli/commands">
+  Detailed documentation for all CLI commands and options
+</Card>
+
+<Card title="Starter Templates" icon="rocket" href="/cli/templates">
+  Explore available project templates and their use cases
+</Card>
+
+<Card title="Agent Builder" icon="robot" href="/core/agent-builder">
+  Learn how to build agents with the AgentBuilder API
+</Card>
+
+<Card title="Examples" icon="code" href="/examples/simple-agent">
+  View complete examples and tutorials
+</Card>
+
+</CardGroup>

@@ -1,0 +1,444 @@
+---
+title: Memory Systems
+description: Add long-term semantic memory to your agents with vector embeddings
+---
+
+## Overview
+
+Memory systems allow agents to recall information from past conversations using semantic search. This example demonstrates:
+
+- Storing session data to long-term memory
+- Using vector embeddings for semantic search
+- Querying memories across different sessions
+- Automatically recalling relevant context
+
+<Note>
+Unlike session state (which is tied to a single conversation), memory systems enable agents to remember information across multiple sessions and users.
+</Note>
+
+## Personal Assistant Example
+
+We'll build an agent that:
+1. **Session 1**: Learns information about a user
+2. **Stores memories**: Converts conversation to searchable vectors
+3. **Session 2**: Recalls information using semantic search
+
+## Complete Example
+
+<Steps>
+
+### Step 1: Configure Memory Service
+
+Set up vector storage, embeddings, and memory service:
+
+```typescript agents/agent.ts
+import { join } from "node:path";
+import {
+	AgentBuilder,
+	FileVectorStore,
+	InMemorySessionService,
+	LlmSummaryProvider,
+	MemoryService,
+	OpenAIEmbeddingProvider,
+	RecallMemoryTool,
+	VectorStorageProvider,
+} from "@iqai/adk";
+
+export async function getRootAgent() {
+	const sessionService = new InMemorySessionService();
+
+	// Configure vector storage for memories
+	const vectorStore = new FileVectorStore({
+		basePath: join(process.cwd(), "data", "memories"),
+		writeSummaries: true,
+		format: "json",
+	});
+
+	// Set up memory service with embeddings
+	const memoryService = new MemoryService({
+		storage: new VectorStorageProvider({
+			vectorStore,
+			searchMode: "vector",
+		}),
+		summaryProvider: new LlmSummaryProvider({
+			model: "gpt-4o-mini",
+		}),
+		embeddingProvider: new OpenAIEmbeddingProvider({
+			model: "text-embedding-3-small",
+		}),
+	});
+
+	return AgentBuilder.withModel(process.env.LLM_MODEL || "gemini-2.5-flash")
+		.withInstruction(
+			"You are a helpful assistant. When asked about previous conversations or user preferences, use the recall_memory tool to search your memory. Only use tools that are provided to you.",
+		)
+		.withTools(new RecallMemoryTool())
+		.withSessionService(sessionService)
+		.withMemory(memoryService)
+		.build();
+}
+```
+
+<Tip>
+The `RecallMemoryTool` is automatically provided when you configure a memory service. The agent learns to use it when it needs to recall past information.
+</Tip>
+
+### Step 2: Share Information (Session 1)
+
+```typescript index.ts
+import { ask } from "../utils";
+import { getRootAgent } from "./agents/agent";
+
+const SESSION_1_MESSAGES = [
+	"Hi! My name is Alex and I'm a software engineer at a startup.",
+	"I have a pet African Grey parrot named Einstein. He can say over 50 words!",
+	"I'm allergic to shellfish, so I avoid seafood restaurants.",
+	"My favorite programming language is TypeScript, I love the type safety.",
+	"I'm planning a trip to Japan next spring to see the cherry blossoms.",
+];
+
+async function main() {
+	console.log("\n🧠 Memory System Example\n");
+
+	const { runner, sessionService, memoryService } = await getRootAgent();
+
+	// Session 1: Share information
+	console.log("── Session 1: Sharing Information ──\n");
+	for (const message of SESSION_1_MESSAGES) {
+		await ask(runner, message);
+	}
+
+	// Store to memory
+	const session1 = runner.getSession();
+	console.log("\n💾 Storing session to memory...");
+	const currentSession = await sessionService.getSession(
+		session1.appName,
+		session1.userId,
+		session1.id,
+	);
+	if (currentSession) {
+		await memoryService!.addSessionToMemory(currentSession);
+	}
+
+	// ... continue to Session 2
+}
+```
+
+### Step 3: Recall Information (Session 2)
+
+```typescript index.ts (continued)
+const SESSION_2_QUESTIONS = [
+	"What's my name and what do I do for work?",
+	"Do I have any pets? What kind?",
+	"Are there any foods I need to avoid?",
+	"What language do I prefer coding in?",
+	"Do you remember any travel plans I mentioned?",
+];
+
+async function main() {
+	// ... Session 1 code above ...
+
+	// Session 2: Test recall
+	const session2 = await sessionService.createSession(
+		session1.appName,
+		session1.userId,
+	);
+	runner.setSession(session2);
+
+	console.log("\n── Session 2: Testing Recall ──\n");
+	for (const question of SESSION_2_QUESTIONS) {
+		await ask(runner, question);
+	}
+}
+
+main().catch(console.error);
+```
+
+### Step 4: Run the Example
+
+```bash
+# Ensure you have OpenAI API key set
+export OPENAI_API_KEY=your_key_here
+
+node index.ts
+```
+
+</Steps>
+
+## Expected Output
+
+```
+🧠 Memory System Example
+
+── Session 1: Sharing Information ──
+
+👤 User: Hi! My name is Alex and I'm a software engineer at a startup.
+🤖 Agent: Nice to meet you, Alex! How's the startup life treating you?
+
+👤 User: I have a pet African Grey parrot named Einstein. He can say over 50 words!
+🤖 Agent: That's amazing! African Greys are incredibly intelligent. Einstein sounds like a special companion.
+
+👤 User: I'm allergic to shellfish, so I avoid seafood restaurants.
+🤖 Agent: Thanks for letting me know. I'll keep that in mind for any food recommendations.
+
+👤 User: My favorite programming language is TypeScript, I love the type safety.
+🤖 Agent: Great choice! TypeScript's type system really helps catch bugs early.
+
+👤 User: I'm planning a trip to Japan next spring to see the cherry blossoms.
+🤖 Agent: How exciting! Spring is the perfect time to visit Japan for hanami season.
+
+💾 Storing session to memory...
+
+── Session 2: Testing Recall ──
+
+👤 User: What's my name and what do I do for work?
+🤖 Agent: [Using recall_memory tool]
+Your name is Alex and you're a software engineer working at a startup.
+
+👤 User: Do I have any pets? What kind?
+🤖 Agent: [Using recall_memory tool]
+Yes! You have an African Grey parrot named Einstein who can say over 50 words.
+
+👤 User: Are there any foods I need to avoid?
+🤖 Agent: [Using recall_memory tool]
+You're allergic to shellfish, so you avoid seafood restaurants.
+
+👤 User: What language do I prefer coding in?
+🤖 Agent: [Using recall_memory tool]
+Your favorite programming language is TypeScript because you love the type safety it provides.
+
+👤 User: Do you remember any travel plans I mentioned?
+🤖 Agent: [Using recall_memory tool]
+Yes! You're planning a trip to Japan next spring to see the cherry blossoms.
+```
+
+## Key Concepts
+
+### Vector Embeddings
+
+Conversations are converted to numerical vectors that capture semantic meaning:
+
+```typescript
+const embeddingProvider = new OpenAIEmbeddingProvider({
+	model: "text-embedding-3-small",
+});
+```
+
+Similar concepts cluster together in vector space, enabling semantic search.
+
+### Memory Storage
+
+Multiple storage backends are supported:
+
+<CodeGroup>
+
+```typescript File-based
+const vectorStore = new FileVectorStore({
+	basePath: join(process.cwd(), "data", "memories"),
+	writeSummaries: true,
+	format: "json",
+});
+```
+
+```typescript Vertex AI RAG
+import { VertexRagVectorStore } from "@iqai/adk";
+
+const vectorStore = new VertexRagVectorStore({
+	projectId: "your-project",
+	corpusId: "your-corpus",
+});
+```
+
+```typescript Custom
+import { VectorStore } from "@iqai/adk";
+
+class CustomVectorStore extends VectorStore {
+	async insert(vectors) { /* your implementation */ }
+	async search(query, topK) { /* your implementation */ }
+}
+```
+
+</CodeGroup>
+
+### Semantic Search
+
+The `RecallMemoryTool` performs semantic search automatically:
+
+```typescript
+// Agent instruction triggers memory search
+"When asked about previous conversations, use the recall_memory tool"
+
+// User asks: "What's my favorite color?"
+// Agent automatically:
+// 1. Calls recall_memory tool with the query
+// 2. Searches vector store for relevant memories
+// 3. Uses retrieved context to answer
+```
+
+### Memory Summarization
+
+Conversations are summarized before storage to reduce token usage:
+
+```typescript
+const summaryProvider = new LlmSummaryProvider({
+	model: "gpt-4o-mini",
+});
+```
+
+Summaries capture key information while being more compact.
+
+## Advanced Patterns
+
+### Search Modes
+
+Configure how memories are retrieved:
+
+```typescript
+const memoryService = new MemoryService({
+	storage: new VectorStorageProvider({
+		vectorStore,
+		searchMode: "vector", // "vector" | "keyword" | "hybrid"
+	}),
+	// ...
+});
+```
+
+- **vector**: Semantic similarity search (default)
+- **keyword**: Exact text matching
+- **hybrid**: Combination of both
+
+### Custom Embedding Models
+
+Use different embedding providers:
+
+<CodeGroup>
+
+```typescript OpenAI
+import { OpenAIEmbeddingProvider } from "@iqai/adk";
+
+const provider = new OpenAIEmbeddingProvider({
+	model: "text-embedding-3-large", // More accurate, higher cost
+});
+```
+
+```typescript Vertex AI
+import { VertexEmbeddingProvider } from "@iqai/adk";
+
+const provider = new VertexEmbeddingProvider({
+	model: "textembedding-gecko@003",
+});
+```
+
+```typescript Custom
+import { EmbeddingProvider } from "@iqai/adk";
+
+class CustomEmbeddingProvider extends EmbeddingProvider {
+	async embed(texts: string[]): Promise<number[][]> {
+		// Your embedding logic
+	}
+}
+```
+
+</CodeGroup>
+
+### Memory Filtering
+
+Filter memories by user, app, or custom criteria:
+
+```typescript
+// Store with metadata
+await memoryService.addSessionToMemory(session, {
+	metadata: {
+		userId: "user-123",
+		appName: "shopping-assistant",
+		tags: ["preferences", "allergies"],
+	},
+});
+
+// Search with filters
+const memories = await memoryService.search("food preferences", {
+	filters: { userId: "user-123", tags: ["allergies"] },
+	topK: 5,
+});
+```
+
+## Production Considerations
+
+### Privacy & Data Management
+
+```typescript
+// Delete user memories (GDPR compliance)
+await memoryService.deleteByFilter({ userId: "user-123" });
+
+// Set retention policies
+const memoryService = new MemoryService({
+	// ...
+	retentionDays: 90, // Auto-delete after 90 days
+});
+```
+
+### Cost Optimization
+
+```typescript
+// Use smaller embedding models
+const provider = new OpenAIEmbeddingProvider({
+	model: "text-embedding-3-small", // More cost-effective
+});
+
+// Batch embeddings
+const memoryService = new MemoryService({
+	// ...
+	batchSize: 100, // Process 100 memories at once
+});
+```
+
+### Performance
+
+```typescript
+// Use approximate nearest neighbors for large datasets
+const vectorStore = new FileVectorStore({
+	// ...
+	indexType: "approximate", // Faster but slightly less accurate
+});
+
+// Cache frequently accessed memories
+const memoryService = new MemoryService({
+	// ...
+	cacheEnabled: true,
+	cacheTTL: 3600, // 1 hour
+});
+```
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Personal Assistants" icon="user">
+    Remember user preferences, history, and context
+  </Card>
+  <Card title="Customer Support" icon="headset">
+    Recall past issues, preferences, and solutions
+  </Card>
+  <Card title="Knowledge Bases" icon="book">
+    Search documentation, FAQs, and guides
+  </Card>
+  <Card title="Research Agents" icon="microscope">
+    Accumulate and query research findings
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Database Sessions" href="/examples/database-sessions" icon="database">
+    Combine memory with persistent sessions
+  </Card>
+  <Card title="Multi-Agent Systems" href="/examples/multi-agent" icon="users">
+    Share memories across multiple agents
+  </Card>
+</CardGroup>
+
+## Source Code
+
+View the complete example in the repository:
+
+[apps/examples/src/09-memory-system](https://github.com/iqai/adk-ts/tree/main/apps/examples/src/09-memory-system)

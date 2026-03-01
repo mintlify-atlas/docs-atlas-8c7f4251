@@ -1,0 +1,288 @@
+---
+title: 'BaseTool'
+description: 'Abstract base class for all tools in ADK-TS'
+icon: 'wrench'
+---
+
+## Overview
+
+`BaseTool` is the abstract base class that all tools in ADK-TS must extend. It provides core functionality for tool execution, validation, error handling, retry logic, and integration with LLM requests.
+
+## Constructor
+
+```typescript
+constructor(config: ToolConfig)
+```
+
+Creates a new tool instance with the specified configuration.
+
+### Parameters
+
+<ParamField path="config" type="ToolConfig" required>
+  Configuration object for the tool
+  
+  <Expandable title="ToolConfig Properties">
+    <ParamField path="name" type="string" required>
+      Name of the tool. Must contain only alphanumeric characters and underscores.
+      
+      Example: `http_request`
+    </ParamField>
+    
+    <ParamField path="description" type="string" required>
+      Description of what the tool does. Must be at least 3 characters long.
+      
+      Example: `Make HTTP requests to external APIs`
+    </ParamField>
+    
+    <ParamField path="isLongRunning" type="boolean" default="false">
+      Whether the tool is a long-running operation that typically returns a resource ID first and finishes later.
+    </ParamField>
+    
+    <ParamField path="shouldRetryOnFailure" type="boolean" default="false">
+      Whether the tool execution should be retried on failure.
+    </ParamField>
+    
+    <ParamField path="maxRetryAttempts" type="number" default="3">
+      Maximum number of retry attempts when `shouldRetryOnFailure` is true.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Properties
+
+<ResponseField name="name" type="string">
+  Name of the tool as specified in the constructor.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Description of the tool as specified in the constructor.
+</ResponseField>
+
+<ResponseField name="isLongRunning" type="boolean">
+  Whether this is a long-running operation.
+</ResponseField>
+
+<ResponseField name="shouldRetryOnFailure" type="boolean">
+  Whether to retry execution on failure.
+</ResponseField>
+
+<ResponseField name="maxRetryAttempts" type="number">
+  Maximum number of retry attempts.
+</ResponseField>
+
+<ResponseField name="baseRetryDelay" type="number" default="1000">
+  Base delay for retry in milliseconds (used with exponential backoff).
+</ResponseField>
+
+<ResponseField name="maxRetryDelay" type="number" default="10000">
+  Maximum delay for retry in milliseconds.
+</ResponseField>
+
+## Methods
+
+### getDeclaration()
+
+```typescript
+getDeclaration(): FunctionDeclaration | null
+```
+
+Returns the OpenAPI specification of this tool as a `FunctionDeclaration`. This is used to tell the LLM what parameters the tool accepts.
+
+<Note>
+  Required if your tool uses the default implementation of `processLlmRequest`. Can return `null` for built-in tools that don't need to be added to LLM requests.
+</Note>
+
+<ResponseField name="return" type="FunctionDeclaration | null">
+  The function declaration for this tool, or null if not needed.
+</ResponseField>
+
+### runAsync()
+
+```typescript
+async runAsync(
+  args: Record<string, any>,
+  context: ToolContext
+): Promise<any>
+```
+
+Executes the tool with the given arguments and context. This is the main method you need to implement when creating a custom tool.
+
+<ParamField path="args" type="Record<string, any>" required>
+  The LLM-filled arguments for this tool execution.
+</ParamField>
+
+<ParamField path="context" type="ToolContext" required>
+  The execution context containing session, memory, and other services. See [ToolContext](/api/tool-context) for details.
+</ParamField>
+
+<ResponseField name="return" type="any">
+  The result of running the tool. Should typically be an object.
+</ResponseField>
+
+### validateArguments()
+
+```typescript
+validateArguments(args: Record<string, any>): boolean
+```
+
+Validates the arguments against the schema defined in the function declaration.
+
+<ParamField path="args" type="Record<string, any>" required>
+  Arguments to validate.
+</ParamField>
+
+<ResponseField name="return" type="boolean">
+  `true` if arguments are valid, `false` otherwise.
+</ResponseField>
+
+### safeExecute()
+
+```typescript
+async safeExecute(
+  args: Record<string, any>,
+  context: ToolContext
+): Promise<any>
+```
+
+Executes the tool with error handling and automatic retries if configured. This method:
+- Validates arguments before execution
+- Handles errors gracefully
+- Implements exponential backoff retry logic
+- Returns structured error responses on failure
+
+<ParamField path="args" type="Record<string, any>" required>
+  Arguments for the tool.
+</ParamField>
+
+<ParamField path="context" type="ToolContext" required>
+  Tool execution context.
+</ParamField>
+
+<ResponseField name="return" type="object">
+  Either `{ result: any }` on success or `{ error: string, message: string, tool: string }` on failure.
+</ResponseField>
+
+### processLlmRequest()
+
+```typescript
+async processLlmRequest(
+  toolContext: ToolContext,
+  llmRequest: LlmRequest
+): Promise<void>
+```
+
+Processes the outgoing LLM request for this tool. The default implementation adds this tool's function declaration to the LLM request. Override this method for custom preprocessing logic.
+
+<ParamField path="toolContext" type="ToolContext" required>
+  The context of the tool.
+</ParamField>
+
+<ParamField path="llmRequest" type="LlmRequest" required>
+  The outgoing LLM request, which can be mutated by this method.
+</ParamField>
+
+## Example Implementation
+
+Here's a complete example of a custom tool extending `BaseTool`:
+
+<CodeGroup>
+```typescript HttpRequestTool.ts
+import { BaseTool, ToolContext } from '@iqai/adk';
+import { Type } from '@google/genai';
+import type { FunctionDeclaration } from '@iqai/adk';
+
+export class HttpRequestTool extends BaseTool {
+  constructor() {
+    super({
+      name: 'http_request',
+      description: 'Make HTTP requests to external APIs and web services',
+      shouldRetryOnFailure: true,
+      maxRetryAttempts: 3
+    });
+  }
+
+  getDeclaration(): FunctionDeclaration {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          url: {
+            type: Type.STRING,
+            description: 'The URL to send the request to'
+          },
+          method: {
+            type: Type.STRING,
+            description: 'The HTTP method (GET, POST, etc.)',
+            enum: ['GET', 'POST', 'PUT', 'DELETE'],
+            default: 'GET'
+          },
+          headers: {
+            type: Type.OBJECT,
+            description: 'Request headers to include'
+          },
+          body: {
+            type: Type.STRING,
+            description: 'Request body content'
+          }
+        },
+        required: ['url']
+      }
+    };
+  }
+
+  async runAsync(
+    args: {
+      url: string;
+      method?: string;
+      headers?: Record<string, string>;
+      body?: string;
+    },
+    _context: ToolContext
+  ): Promise<any> {
+    const { url, method = 'GET', headers = {}, body } = args;
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers,
+        body
+      });
+
+      const responseBody = await response.text();
+
+      return {
+        statusCode: response.status,
+        body: responseBody,
+        headers: Object.fromEntries(response.headers.entries())
+      };
+    } catch (error) {
+      return {
+        error: error instanceof Error ? error.message : String(error)
+      };
+    }
+  }
+}
+```
+
+```typescript Usage
+import { AgentBuilder } from '@iqai/adk';
+import { HttpRequestTool } from './HttpRequestTool';
+
+const agent = new AgentBuilder()
+  .withModel('gpt-4')
+  .withTools([new HttpRequestTool()])
+  .buildLlm();
+
+const response = await agent.ask(
+  'Fetch the data from https://api.example.com/users'
+);
+```
+</CodeGroup>
+
+## See Also
+
+- [ToolContext](/api/tool-context) - Context object passed to tool execution
+- [FunctionDeclaration](/api/function-declaration) - Schema for tool parameters
+- [createTool()](/tools/create-tool) - Helper function for creating tools without extending BaseTool

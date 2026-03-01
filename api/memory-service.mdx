@@ -1,0 +1,387 @@
+---
+title: 'MemoryService'
+description: 'Main memory service orchestrating storage, summarization, and semantic search for agent conversations'
+icon: 'brain'
+---
+
+## Overview
+
+The `MemoryService` is the primary entry point for memory operations in ADK-TS. It orchestrates:
+
+- **Storage**: Where and how memories are persisted
+- **Summarization**: How sessions are transformed into memories
+- **Embeddings**: How semantic search is enabled
+
+## Constructor
+
+<ParamField path="config" type="MemoryServiceConfig" required>
+  Configuration for the memory service.
+  
+  <Expandable title="MemoryServiceConfig">
+    <ParamField path="storage" type="MemoryStorageProvider" required>
+      Where and how memories are stored.
+      
+      Available implementations:
+      - `InMemoryStorageProvider` - Simple in-memory storage
+      - `FileStorageProvider` - File-based persistence
+      - `VectorStorageProvider` - Vector database integration
+    </ParamField>
+    
+    <ParamField path="summaryProvider" type="MemorySummaryProvider">
+      How sessions become memories. If not provided, stores session reference only (no summarization).
+      
+      Available implementations:
+      - `LlmSummaryProvider` - LLM-based summarization
+      - `PassthroughSummaryProvider` - No summarization, store raw text
+    </ParamField>
+    
+    <ParamField path="embeddingProvider" type="EmbeddingProvider">
+      How to generate embeddings for semantic search. If not provided, storage provider uses its own search (likely keyword-based).
+      
+      Available implementations:
+      - `OpenAIEmbeddingProvider`
+      - `CohereEmbeddingProvider`
+      - `OllamaEmbeddingProvider`
+      - `OpenRouterEmbeddingProvider`
+    </ParamField>
+    
+    <ParamField path="searchLimit" type="number" default="5">
+      Number of results to return from search.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Setup Examples
+
+<CodeGroup>
+```typescript Simple Setup
+import { MemoryService, InMemoryStorageProvider } from '@iqai/adk';
+
+const memoryService = new MemoryService({
+  storage: new InMemoryStorageProvider(),
+});
+```
+
+```typescript Production Setup
+import {
+  MemoryService,
+  VectorStorageProvider,
+  LlmSummaryProvider,
+  OpenAIEmbeddingProvider,
+  QdrantVectorStore
+} from '@iqai/adk';
+
+const memoryService = new MemoryService({
+  storage: new VectorStorageProvider({
+    vectorStore: new QdrantVectorStore({
+      url: 'http://localhost:6333',
+      collectionName: 'agent-memories'
+    })
+  }),
+  summaryProvider: new LlmSummaryProvider({
+    model: 'gpt-4o-mini'
+  }),
+  embeddingProvider: new OpenAIEmbeddingProvider({
+    apiKey: process.env.OPENAI_API_KEY
+  }),
+  searchLimit: 10
+});
+```
+</CodeGroup>
+
+## Methods
+
+### addSessionToMemory
+
+Add a session to memory. The session will be summarized (if configured) and stored for later retrieval.
+
+**Flow:**
+1. If summaryProvider configured: summarize session into MemoryContent
+2. If embeddingProvider configured: generate embedding for the content
+3. Store the memory record via storage provider
+
+<ParamField path="session" type="Session" required>
+  The session to add to memory.
+</ParamField>
+
+<ParamField path="options" type="object">
+  Additional options for the memory record.
+  
+  <Expandable title="Options">
+    <ParamField path="appName" type="string">
+      Override the app name (defaults to session.appName).
+    </ParamField>
+    
+    <ParamField path="userId" type="string">
+      Override the user ID (defaults to session.userId).
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="returns" type="Promise<MemoryRecord>">
+  The created memory record.
+  
+  <Expandable title="MemoryRecord">
+    <ResponseField name="id" type="string">
+      Unique identifier for this memory.
+    </ResponseField>
+    
+    <ResponseField name="sessionId" type="string">
+      Session this memory was created from.
+    </ResponseField>
+    
+    <ResponseField name="userId" type="string">
+      User who owns this memory.
+    </ResponseField>
+    
+    <ResponseField name="appName" type="string">
+      Application name.
+    </ResponseField>
+    
+    <ResponseField name="timestamp" type="string">
+      When this memory was created (ISO 8601 format).
+    </ResponseField>
+    
+    <ResponseField name="content" type="MemoryContent">
+      The memory content - structure depends on SummaryProvider.
+    </ResponseField>
+    
+    <ResponseField name="embedding" type="number[]">
+      Vector embedding (if EmbeddingProvider configured).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```typescript
+const session = await sessionService.endSession('my-app', 'user-123', 'session-id');
+
+if (session) {
+  const memory = await memoryService.addSessionToMemory(session);
+  console.log('Memory created:', memory.id);
+}
+```
+
+### search
+
+Search memories for a user using semantic or keyword search.
+
+**Flow:**
+1. If embeddingProvider configured: generate query embedding
+2. Delegate search to storage provider
+
+<ParamField path="query" type="object" required>
+  Search query parameters.
+  
+  <Expandable title="Query Parameters">
+    <ParamField path="query" type="string" required>
+      The search query text.
+    </ParamField>
+    
+    <ParamField path="userId" type="string" required>
+      User ID to scope search.
+    </ParamField>
+    
+    <ParamField path="appName" type="string">
+      Optional: limit to specific app.
+    </ParamField>
+    
+    <ParamField path="limit" type="number">
+      Maximum results to return. Defaults to searchLimit from config.
+    </ParamField>
+    
+    <ParamField path="filters" type="object">
+      Additional filters.
+      
+      <Expandable title="Filters">
+        <ParamField path="after" type="string">
+          Only return memories after this timestamp (ISO 8601).
+        </ParamField>
+        
+        <ParamField path="before" type="string">
+          Only return memories before this timestamp (ISO 8601).
+        </ParamField>
+        
+        <ParamField path="sessionId" type="string">
+          Only return memories from this session.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="returns" type="Promise<MemorySearchResult[]>">
+  Array of matching memories with relevance scores.
+  
+  <Expandable title="MemorySearchResult">
+    <ResponseField name="memory" type="MemoryRecord">
+      The memory record.
+    </ResponseField>
+    
+    <ResponseField name="score" type="number">
+      Relevance score (0-1, higher is better).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+```typescript
+const results = await memoryService.search({
+  query: 'conversations about Python programming',
+  userId: 'user-123',
+  appName: 'my-app',
+  limit: 5,
+  filters: {
+    after: '2024-01-01T00:00:00Z'
+  }
+});
+
+for (const result of results) {
+  console.log(`Memory ${result.memory.id} - Score: ${result.score}`);
+  console.log(`Summary: ${result.memory.content.summary}`);
+}
+```
+
+### delete
+
+Delete memories matching the filter.
+
+<ParamField path="filter" type="MemoryDeleteFilter" required>
+  Filter criteria for deletion.
+  
+  <Expandable title="MemoryDeleteFilter">
+    <ParamField path="userId" type="string">
+      Delete memories for this user.
+    </ParamField>
+    
+    <ParamField path="appName" type="string">
+      Delete memories for this app.
+    </ParamField>
+    
+    <ParamField path="sessionId" type="string">
+      Delete memories from this session.
+    </ParamField>
+    
+    <ParamField path="before" type="string">
+      Delete memories before this timestamp (ISO 8601).
+    </ParamField>
+    
+    <ParamField path="after" type="string">
+      Delete memories after this timestamp (ISO 8601).
+    </ParamField>
+    
+    <ParamField path="ids" type="string[]">
+      Delete specific memory IDs.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ResponseField name="returns" type="Promise<number>">
+  Number of memories deleted.
+</ResponseField>
+
+```typescript
+// Delete old memories
+const deleted = await memoryService.delete({
+  userId: 'user-123',
+  before: '2023-01-01T00:00:00Z'
+});
+
+console.log(`Deleted ${deleted} old memories`);
+```
+
+### count
+
+Count memories matching the filter (if supported by storage).
+
+<ParamField path="filter" type="MemoryDeleteFilter" required>
+  Filter criteria for counting.
+</ParamField>
+
+<ResponseField name="returns" type="Promise<number | undefined>">
+  Number of matching memories, or undefined if not supported by the storage provider.
+</ResponseField>
+
+```typescript
+const count = await memoryService.count({
+  userId: 'user-123',
+  appName: 'my-app'
+});
+
+if (count !== undefined) {
+  console.log(`User has ${count} memories`);
+}
+```
+
+### getEmbeddingProvider
+
+Get the configured embedding provider. Useful for generating embeddings externally.
+
+<ResponseField name="returns" type="EmbeddingProvider | undefined">
+  The embedding provider, or undefined if not configured.
+</ResponseField>
+
+### getSummaryProvider
+
+Get the configured summary provider. Useful for generating summaries externally.
+
+<ResponseField name="returns" type="MemorySummaryProvider | undefined">
+  The summary provider, or undefined if not configured.
+</ResponseField>
+
+### getStorageProvider
+
+Get the configured storage provider. Useful for direct storage operations.
+
+<ResponseField name="returns" type="MemoryStorageProvider">
+  The storage provider.
+</ResponseField>
+
+## Memory Content Structure
+
+The `MemoryContent` type is flexible and depends on your SummaryProvider:
+
+```typescript
+type MemoryContent = {
+  // Human-readable summary
+  summary?: string;
+  
+  // Topic segments for granular search
+  segments?: TopicSegment[];
+  
+  // Named entities mentioned
+  entities?: Entity[];
+  
+  // Key facts to remember
+  keyFacts?: string[];
+  
+  // Raw text (if no summarization)
+  rawText?: string;
+  
+  // Custom fields - define your own schema
+  [key: string]: unknown;
+};
+```
+
+## Usage with Agents
+
+```typescript
+import { AgentBuilder, MemoryService, InMemoryStorageProvider } from '@iqai/adk';
+
+const memoryService = new MemoryService({
+  storage: new InMemoryStorageProvider()
+});
+
+const agent = new AgentBuilder()
+  .withModel('gpt-4')
+  .withMemoryService(memoryService)
+  .withInstruction('You are a helpful assistant with memory')
+  .buildLlm();
+
+// Memory is automatically searched and injected into prompts
+const response = await agent.ask('What did we talk about last time?');
+```
+
+## Related
+
+- [Session Interface](/api/session) - Session data structure
+- [BaseSessionService](/api/session-service) - Session management
+- [Memory Configuration](/core/agent-builder#memory-config) - Configure memory in agents

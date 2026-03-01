@@ -1,0 +1,860 @@
+---
+title: AgentBuilder
+description: Fluent API for building AI agents with automatic session management
+---
+
+## Overview
+
+The `AgentBuilder` class provides a fluent interface for creating AI agents with different capabilities. It simplifies agent creation with chainable methods, automatic session management, and support for multiple agent types (LLM, Sequential, Parallel, Loop, and LangGraph).
+
+**Location:** `@iqai/adk` package, exported from `packages/adk/src/agents/agent-builder.ts:217`
+
+## Constructor
+
+The constructor is private. Use static factory methods instead.
+
+## Static Factory Methods
+
+### create()
+
+Creates a new AgentBuilder instance.
+
+<ParamField path="name" type="string" default="default_agent">
+  The name of the agent
+</ParamField>
+
+**Returns:** `AgentBuilder<string, false>`
+
+```typescript
+const builder = AgentBuilder.create("research-agent");
+```
+
+### withModel()
+
+Convenience method to start building with a model directly.
+
+<ParamField path="model" type="string | BaseLlm | LanguageModel" required>
+  The model identifier (e.g., "gemini-2.5-flash", "gpt-4")
+</ParamField>
+
+**Returns:** `AgentBuilder<string, false>`
+
+```typescript
+const builder = AgentBuilder.withModel("gemini-2.5-flash");
+```
+
+### withAgent()
+
+Wraps an existing agent instance.
+
+<ParamField path="agent" type="BaseAgent" required>
+  The agent instance to wrap
+</ParamField>
+
+**Returns:** `AgentBuilder<string, false>`
+
+<Note>
+Further definition-mutating calls (model/tools/instruction/etc.) will be ignored with a dev warning when using this method.
+</Note>
+
+```typescript
+const existingAgent = new LlmAgent({ name: "my-agent", model: "gpt-4" });
+const builder = AgentBuilder.withAgent(existingAgent);
+```
+
+## Configuration Methods
+
+All configuration methods return `this` for method chaining.
+
+### withModel()
+
+Sets the model for the agent.
+
+<ParamField path="model" type="string | BaseLlm | LanguageModel" required>
+  The model identifier or instance
+</ParamField>
+
+```typescript
+builder.withModel("gemini-2.5-flash");
+```
+
+### withDescription()
+
+Sets the agent description.
+
+<ParamField path="description" type="string" required>
+  Agent description used by parent agents to delegate control
+</ParamField>
+
+```typescript
+builder.withDescription("A research assistant that can search and analyze information");
+```
+
+### withInstruction()
+
+Sets the system instruction for the agent.
+
+<ParamField path="instruction" type="string" required>
+  System instruction guiding the agent's behavior
+</ParamField>
+
+```typescript
+builder.withInstruction("You are a helpful research assistant. Always cite sources.");
+```
+
+### withTools()
+
+Adds tools to the agent.
+
+<ParamField path="...tools" type="BaseTool[]" required>
+  Variable number of tool instances
+</ParamField>
+
+```typescript
+import { createTool } from "@iqai/adk";
+
+const searchTool = createTool({
+  name: "search",
+  description: "Search for information",
+  fn: async (query: string) => {
+    // Search implementation
+    return results;
+  }
+});
+
+builder.withTools(searchTool, anotherTool);
+```
+
+### withPlanner()
+
+Sets the planner for the agent to enable step-by-step planning.
+
+<ParamField path="planner" type="BasePlanner" required>
+  The planner instance
+</ParamField>
+
+```typescript
+builder.withPlanner(new MyPlanner());
+```
+
+### withCodeExecutor()
+
+Sets the code executor for running code.
+
+<ParamField path="codeExecutor" type="BaseCodeExecutor" required>
+  The code executor instance
+</ParamField>
+
+```typescript
+import { LocalCodeExecutor } from "@iqai/adk";
+
+builder.withCodeExecutor(new LocalCodeExecutor());
+```
+
+### withSubAgents()
+
+Adds sub-agents for multi-agent workflows.
+
+<ParamField path="subAgents" type="BaseAgent[]" required>
+  Array of sub-agent instances
+</ParamField>
+
+```typescript
+const agent1 = new LlmAgent({ name: "writer", model: "gpt-4" });
+const agent2 = new LlmAgent({ name: "editor", model: "gpt-4" });
+
+builder.withSubAgents([agent1, agent2]);
+```
+
+### withPlugins()
+
+Adds plugins for lifecycle hooks and behavior extensions.
+
+<ParamField path="...plugins" type="BasePlugin[]" required>
+  Variable number of plugin instances
+</ParamField>
+
+```typescript
+import { LoggingPlugin, MetricsPlugin } from "@iqai/adk";
+
+builder.withPlugins(
+  new LoggingPlugin(),
+  new MetricsPlugin()
+);
+```
+
+### withFallbackModels()
+
+Configures fallback models for rate limit handling.
+
+<ParamField path="...models" type="string[]" required>
+  Fallback model names in priority order
+</ParamField>
+
+```typescript
+builder
+  .withModel("gpt-4o")
+  .withFallbackModels("gpt-3.5-turbo", "gemini-2.0-flash");
+```
+
+### withInputSchema()
+
+Sets the input schema for validation.
+
+<ParamField path="schema" type="ZodSchema" required>
+  Zod schema for input validation
+</ParamField>
+
+```typescript
+import { z } from "zod";
+
+const inputSchema = z.object({
+  query: z.string(),
+  maxResults: z.number().optional()
+});
+
+builder.withInputSchema(inputSchema);
+```
+
+### withOutputSchema()
+
+Sets the output schema for structured responses.
+
+<ParamField path="schema" type="ZodType<T>" required>
+  Zod schema for output validation
+</ParamField>
+
+**Returns:** `AgentBuilderWithSchema<T, TMulti>`
+
+<Note>
+Cannot be used with sequential or parallel agents. Apply output schemas to individual sub-agents instead.
+</Note>
+
+```typescript
+import { z } from "zod";
+
+const outputSchema = z.object({
+  capital: z.string(),
+  country: z.string(),
+  population: z.number().optional(),
+  funFact: z.string()
+});
+
+const { runner } = await AgentBuilder
+  .withModel("gemini-2.5-flash")
+  .withOutputSchema(outputSchema)
+  .build();
+
+const result = await runner.ask("What is the capital of France?");
+// result is typed as { capital: string; country: string; ... }
+```
+
+### withOutputKey()
+
+Sets the output key in session state to store agent output.
+
+<ParamField path="outputKey" type="string" required>
+  The key name in session state
+</ParamField>
+
+```typescript
+builder.withOutputKey("research_results");
+```
+
+### withSessionService()
+
+Configures session management.
+
+<ParamField path="service" type="BaseSessionService" required>
+  Session service instance
+</ParamField>
+
+<ParamField path="options" type="SessionOptions" default="{}">
+  Session configuration options
+</ParamField>
+
+**SessionOptions:**
+- `userId?: string` - User ID (auto-generated if not provided)
+- `appName?: string` - Application name (auto-generated if not provided)
+- `state?: Record<string, any>` - Initial session state
+- `sessionId?: string` - Specific session ID to use
+
+```typescript
+import { InMemorySessionService } from "@iqai/adk";
+
+const sessionService = new InMemorySessionService();
+
+builder.withSessionService(sessionService, {
+  userId: "user-123",
+  appName: "my-app"
+});
+```
+
+### withSession()
+
+Configures with an existing session instance.
+
+<ParamField path="session" type="Session" required>
+  Existing session to use
+</ParamField>
+
+<Note>
+Requires `withSessionService()` to be called first.
+</Note>
+
+```typescript
+const session = await sessionService.createSession("app", "user-123");
+builder.withSession(session);
+```
+
+### withQuickSession()
+
+Configures an in-memory session with custom IDs.
+
+<ParamField path="options" type="SessionOptions" default="{}">
+  Session configuration options
+</ParamField>
+
+<Note>
+In-memory sessions are created automatically by default. Use this only if you need custom appName/userId.
+</Note>
+
+```typescript
+builder.withQuickSession({
+  userId: "test-user",
+  appName: "test-app"
+});
+```
+
+### withMemory()
+
+Configures memory service for conversation history.
+
+<ParamField path="memoryService" type="MemoryService" required>
+  Memory service instance
+</ParamField>
+
+```typescript
+import { MemoryService, InMemoryStorageProvider } from "@iqai/adk";
+
+const memoryService = new MemoryService({
+  storage: new InMemoryStorageProvider()
+});
+
+builder.withMemory(memoryService);
+```
+
+### withArtifactService()
+
+Configures artifact service for file management.
+
+<ParamField path="artifactService" type="BaseArtifactService" required>
+  Artifact service instance
+</ParamField>
+
+```typescript
+import { InMemoryArtifactService } from "@iqai/adk";
+
+builder.withArtifactService(new InMemoryArtifactService());
+```
+
+### withRunConfig()
+
+Configures runtime behavior for agent runs.
+
+<ParamField path="config" type="RunConfig | Partial<RunConfig>" required>
+  Runtime configuration
+</ParamField>
+
+```typescript
+import { RunConfig } from "@iqai/adk";
+
+builder.withRunConfig(new RunConfig({
+  maxLlmCalls: 10
+}));
+```
+
+### withEventsCompaction()
+
+Configures automatic event history compaction.
+
+<ParamField path="config" type="EventsCompactionConfig" required>
+  Event compaction configuration
+</ParamField>
+
+**EventsCompactionConfig:**
+- `compactionInterval: number` - Compact every N invocations
+- `overlapSize: number` - Include N prior invocations
+
+```typescript
+builder.withEventsCompaction({
+  compactionInterval: 10,
+  overlapSize: 2
+});
+```
+
+### withContextCacheConfig()
+
+Configures context caching behavior.
+
+<ParamField path="config" type="ContextCacheConfig" required>
+  Context cache configuration
+</ParamField>
+
+```typescript
+import { ContextCacheConfig } from "@iqai/adk";
+
+builder.withContextCacheConfig(new ContextCacheConfig());
+```
+
+## Agent Type Configuration
+
+### asSequential()
+
+Configures as a sequential agent that executes sub-agents in order.
+
+<ParamField path="subAgents" type="BaseAgent[]" required>
+  Sub-agents to execute sequentially
+</ParamField>
+
+**Returns:** `AgentBuilder<TOut, true>`
+
+```typescript
+const agent = await AgentBuilder
+  .create("workflow")
+  .asSequential([researchAgent, writerAgent, editorAgent])
+  .build();
+```
+
+### asParallel()
+
+Configures as a parallel agent that executes sub-agents concurrently.
+
+<ParamField path="subAgents" type="BaseAgent[]" required>
+  Sub-agents to execute in parallel
+</ParamField>
+
+**Returns:** `AgentBuilder<TOut, true>`
+
+```typescript
+const agent = await AgentBuilder
+  .create("multi-search")
+  .asParallel([searchAgent1, searchAgent2, searchAgent3])
+  .build();
+```
+
+### asLoop()
+
+Configures as a loop agent that executes sub-agents iteratively.
+
+<ParamField path="subAgents" type="BaseAgent[]" required>
+  Sub-agents to execute in a loop
+</ParamField>
+
+<ParamField path="maxIterations" type="number" default="3">
+  Maximum number of iterations
+</ParamField>
+
+```typescript
+const agent = await AgentBuilder
+  .create("iterative-refiner")
+  .asLoop([generatorAgent, reviewerAgent], 5)
+  .build();
+```
+
+### asLangGraph()
+
+Configures as a LangGraph agent with graph-based workflow.
+
+<ParamField path="nodes" type="LangGraphNode[]" required>
+  Graph nodes defining the workflow
+</ParamField>
+
+<ParamField path="rootNode" type="string" required>
+  The starting node name
+</ParamField>
+
+```typescript
+const nodes = [
+  { name: "start", agent: startAgent, next: "process" },
+  { name: "process", agent: processAgent, next: "end" },
+  { name: "end", agent: endAgent }
+];
+
+const agent = await AgentBuilder
+  .create("graph-workflow")
+  .asLangGraph(nodes, "start")
+  .build();
+```
+
+## Callback Configuration
+
+### withBeforeAgentCallback()
+
+Sets callback invoked before agent execution.
+
+<ParamField path="callback" type="BeforeAgentCallback" required>
+  Single callback or array of callbacks
+</ParamField>
+
+```typescript
+builder.withBeforeAgentCallback(async (ctx) => {
+  console.log("Agent starting:", ctx.agent.name);
+  // Return undefined to continue, or Content to skip agent run
+  return undefined;
+});
+```
+
+### withAfterAgentCallback()
+
+Sets callback invoked after agent execution.
+
+<ParamField path="callback" type="AfterAgentCallback" required>
+  Single callback or array of callbacks
+</ParamField>
+
+```typescript
+builder.withAfterAgentCallback(async (ctx) => {
+  console.log("Agent completed:", ctx.agent.name);
+  return undefined;
+});
+```
+
+### withBeforeModelCallback()
+
+Sets callback invoked before LLM calls.
+
+<ParamField path="callback" type="BeforeModelCallback" required>
+  Single callback or array of callbacks
+</ParamField>
+
+```typescript
+builder.withBeforeModelCallback(async ({ llmRequest }) => {
+  console.log("Calling LLM with:", llmRequest);
+  // Return LlmResponse to override, null/undefined to continue
+  return null;
+});
+```
+
+### withAfterModelCallback()
+
+Sets callback invoked after LLM calls.
+
+<ParamField path="callback" type="AfterModelCallback" required>
+  Single callback or array of callbacks
+</ParamField>
+
+```typescript
+builder.withAfterModelCallback(async ({ llmResponse }) => {
+  console.log("LLM responded:", llmResponse);
+  return null;
+});
+```
+
+### withBeforeToolCallback()
+
+Sets callback invoked before tool execution.
+
+<ParamField path="callback" type="BeforeToolCallback" required>
+  Single callback or array of callbacks
+</ParamField>
+
+```typescript
+builder.withBeforeToolCallback(async (tool, args, ctx) => {
+  console.log(`Calling tool ${tool.name} with:`, args);
+  // Return modified args, null, or undefined
+  return null;
+});
+```
+
+### withAfterToolCallback()
+
+Sets callback invoked after tool execution.
+
+<ParamField path="callback" type="AfterToolCallback" required>
+  Single callback or array of callbacks
+</ParamField>
+
+```typescript
+builder.withAfterToolCallback(async (tool, args, ctx, response) => {
+  console.log(`Tool ${tool.name} returned:`, response);
+  // Return modified response, null, or undefined
+  return null;
+});
+```
+
+## Build and Execution
+
+### build()
+
+Builds the agent and creates runner and session.
+
+**Returns:** `Promise<BuiltAgent<T, TMulti>>`
+
+<ResponseField name="agent" type="BaseAgent">
+  The created agent instance
+</ResponseField>
+
+<ResponseField name="runner" type="EnhancedRunner<T, TMulti>">
+  The runner instance for executing the agent
+</ResponseField>
+
+<ResponseField name="session" type="Session">
+  The session instance
+</ResponseField>
+
+<ResponseField name="sessionService" type="BaseSessionService">
+  The session service instance
+</ResponseField>
+
+<ResponseField name="memoryService" type="MemoryService | undefined">
+  The memory service instance if configured
+</ResponseField>
+
+```typescript
+const { agent, runner, session } = await AgentBuilder
+  .withModel("gemini-2.5-flash")
+  .withTools(searchTool)
+  .build();
+
+const response = await runner.ask("Search for AI news");
+```
+
+### buildWithSchema()
+
+Type-safe build method for agents with output schemas.
+
+**Returns:** `Promise<BuiltAgent<T, TMulti>>`
+
+```typescript
+const outputSchema = z.object({
+  answer: z.string(),
+  confidence: z.number()
+});
+
+const { runner } = await AgentBuilder
+  .withModel("gpt-4")
+  .withOutputSchema(outputSchema)
+  .buildWithSchema<z.infer<typeof outputSchema>>();
+
+const result = await runner.ask("What is 2+2?");
+// result is fully typed
+```
+
+### ask()
+
+Quick execution helper - builds and runs a message.
+
+<ParamField path="message" type="string | FullMessage" required>
+  Message to send to the agent
+</ParamField>
+
+**Returns:** `Promise<RunnerAskReturn<TOut, TMulti>>`
+
+<CodeGroup>
+```typescript Simple Usage
+const response = await AgentBuilder
+  .withModel("gemini-2.5-flash")
+  .ask("What is the capital of France?");
+
+console.log(response); // "Paris"
+```
+
+```typescript With Output Schema
+import { z } from "zod";
+
+const schema = z.object({
+  capital: z.string(),
+  population: z.number()
+});
+
+const result = await AgentBuilder
+  .withModel("gemini-2.5-flash")
+  .withOutputSchema(schema)
+  .ask("What is the capital of France?");
+
+console.log(result.capital); // "Paris"
+console.log(result.population); // 2161000
+```
+
+```typescript Multi-Modal Message
+const response = await AgentBuilder
+  .withModel("gemini-2.5-flash")
+  .ask({
+    parts: [
+      { text: "What's in this image?" },
+      { image: "data:image/jpeg;base64,..." }
+    ]
+  });
+```
+</CodeGroup>
+
+## EnhancedRunner Interface
+
+The runner returned by `build()` provides:
+
+### runner.ask()
+
+<ParamField path="message" type="string | FullMessage | LlmRequest" required>
+  The message to send
+</ParamField>
+
+**Returns:** `Promise<RunnerAskReturn<T, M>>`
+- For single agents: returns `T` (string or parsed schema type)
+- For multi-agents (sequential/parallel): returns `MultiAgentResponse[]`
+
+### runner.runAsync()
+
+<ParamField path="params" type="object" required>
+  Execution parameters
+</ParamField>
+
+**Parameters:**
+- `userId: string` - User ID
+- `sessionId: string` - Session ID
+- `newMessage: FullMessage` - The message
+- `runConfig?: RunConfig` - Optional runtime configuration
+
+**Returns:** `AsyncIterable<Event>`
+
+```typescript
+for await (const event of runner.runAsync({
+  userId: session.userId,
+  sessionId: session.id,
+  newMessage: { parts: [{ text: "Hello" }] }
+})) {
+  console.log(event);
+}
+```
+
+### runner.rewind()
+
+Rewinds conversation history.
+
+<ParamField path="params" type="object" required>
+  Rewind parameters
+</ParamField>
+
+**Parameters:**
+- `userId: string` - User ID
+- `sessionId: string` - Session ID
+- `rewindBeforeInvocationId: string` - Invocation ID to rewind before
+
+### runner.setSession()
+
+Sets the session for subsequent ask() calls.
+
+<ParamField path="session" type="Session" required>
+  The session instance
+</ParamField>
+
+### runner.getSession()
+
+Gets the current session.
+
+**Returns:** `Session`
+
+## Complete Examples
+
+<CodeGroup>
+```typescript Simple Agent
+import { AgentBuilder } from "@iqai/adk";
+
+const response = await AgentBuilder
+  .withModel("gemini-2.5-flash")
+  .ask("What is the meaning of life?");
+
+console.log(response);
+```
+
+```typescript Agent with Tools
+import { AgentBuilder, createTool } from "@iqai/adk";
+
+const weatherTool = createTool({
+  name: "get_weather",
+  description: "Get current weather for a location",
+  fn: async (location: string) => {
+    // API call
+    return { temp: 72, conditions: "sunny" };
+  }
+});
+
+const { runner } = await AgentBuilder
+  .withModel("gpt-4")
+  .withTools(weatherTool)
+  .withInstruction("You are a weather assistant")
+  .build();
+
+const result = await runner.ask("What's the weather in SF?");
+```
+
+```typescript Multi-Agent Workflow
+import { AgentBuilder, LlmAgent } from "@iqai/adk";
+
+const researcher = new LlmAgent({
+  name: "researcher",
+  description: "Researches topics",
+  model: "gpt-4"
+});
+
+const writer = new LlmAgent({
+  name: "writer",
+  description: "Writes content",
+  model: "gpt-4"
+});
+
+const { runner } = await AgentBuilder
+  .create("content-pipeline")
+  .asSequential([researcher, writer])
+  .build();
+
+const result = await runner.ask("Write about AI trends");
+```
+
+```typescript With Plugins and Fallbacks
+import { AgentBuilder, LoggingPlugin } from "@iqai/adk";
+
+const { runner } = await AgentBuilder
+  .withModel("gpt-4o")
+  .withFallbackModels("gpt-3.5-turbo", "gemini-2.0-flash")
+  .withPlugins(new LoggingPlugin())
+  .withEventsCompaction({
+    compactionInterval: 10,
+    overlapSize: 2
+  })
+  .build();
+```
+</CodeGroup>
+
+## Type Definitions
+
+```typescript
+type AgentType = "llm" | "sequential" | "parallel" | "loop" | "langgraph";
+
+type MultiAgentResponse = { agent: string; response: string }[];
+
+type RunnerAskReturn<T, M extends boolean> = M extends true
+  ? MultiAgentResponse
+  : T;
+
+interface BuiltAgent<T = string, M extends boolean = false> {
+  agent: BaseAgent;
+  runner: EnhancedRunner<T, M>;
+  session: Session;
+  sessionService: BaseSessionService;
+  memoryService?: MemoryService;
+}
+
+interface SessionOptions {
+  userId?: string;
+  appName?: string;
+  state?: Record<string, any>;
+  sessionId?: string;
+}
+```
+
+## See Also
+
+- [BaseAgent](/api/base-agent) - Base class for all agents
+- [LlmAgent](/api/llm-agent) - LLM-based agent implementation
+- [InvocationContext](/api/invocation-context) - Execution context for agents

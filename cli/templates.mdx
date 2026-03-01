@@ -1,0 +1,511 @@
+---
+title: Starter Templates
+description: Explore the official starter templates for building AI agents with ADK-TS.
+---
+
+## Overview
+
+The ADK CLI provides seven official starter templates, each designed for specific use cases. All templates are production-ready and include complete TypeScript configurations, example agents, and integration setups.
+
+## Selecting a Template
+
+When creating a new project, you'll be prompted to choose a template:
+
+```bash
+adk new my-project
+```
+
+Or specify the template directly:
+
+```bash
+adk new my-project --template simple-agent
+```
+
+---
+
+## Available Templates
+
+### 🤖 Simple Agent
+
+A minimal starter template for building general-purpose AI agents.
+
+**Template ID:** `simple-agent`
+
+**Use Cases:**
+- Learning ADK basics
+- General-purpose chatbots
+- Custom agent prototypes
+- CLI-based assistants
+
+**What's Included:**
+- Basic agent configuration
+- Example conversation flow
+- TypeScript setup
+- Development scripts
+
+**Project Structure:**
+
+```bash
+my-agent/
+├── src/
+│   └── index.ts          # Agent definition and entry point
+├── agents/
+│   └── agent.ts          # Exportable agent for CLI testing
+├── package.json
+├── tsconfig.json
+└── .env.example          # Environment variables template
+```
+
+**Create this template:**
+
+```bash
+adk new my-agent --template simple-agent
+```
+
+**Example agent.ts:**
+
+```typescript
+import { AgentBuilder } from '@iqai/adk';
+
+const agent = new AgentBuilder()
+  .withName('Simple Assistant')
+  .withModel('gpt-4')
+  .withInstruction(
+    'You are a helpful assistant that answers questions clearly and concisely.'
+  )
+  .buildLlm();
+
+export default agent;
+```
+
+---
+
+### 🎮 Discord Bot
+
+Integrate your AI agent with Discord for interactive server experiences.
+
+**Template ID:** `discord-bot`
+
+**Use Cases:**
+- Discord community assistants
+- Gaming help bots
+- Server moderation with AI
+- Interactive Discord experiences
+
+**What's Included:**
+- Discord.js integration
+- Message handling
+- Agent conversation flow
+- Bot configuration
+
+**Key Features:**
+- Slash command support
+- Message listeners
+- Channel-based conversations
+- Role-based permissions
+
+**Create this template:**
+
+```bash
+adk new discord-bot --template discord-bot
+```
+
+**Configuration:**
+
+```env
+DISCORD_BOT_TOKEN=your_bot_token_here
+DISCORD_CLIENT_ID=your_client_id_here
+OPENAI_API_KEY=your_openai_key_here
+```
+
+**Usage:**
+
+```bash
+npm run dev
+```
+
+The bot will connect to Discord and respond to messages mentioning it.
+
+---
+
+### 📱 Telegram Bot
+
+Build AI-powered Telegram bots with seamless message handling.
+
+**Template ID:** `telegram-bot`
+
+**Use Cases:**
+- Telegram assistants
+- Customer support bots
+- Information retrieval bots
+- Interactive Telegram experiences
+
+**What's Included:**
+- Telegraf integration
+- Command handlers
+- Conversation state management
+- Bot configuration
+
+**Key Features:**
+- Command support (/start, /help, etc.)
+- Inline keyboards
+- Photo and file handling
+- Group chat support
+
+**Create this template:**
+
+```bash
+adk new telegram-bot --template telegram-bot
+```
+
+**Configuration:**
+
+```env
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+OPENAI_API_KEY=your_openai_key_here
+```
+
+**Usage:**
+
+```bash
+npm run dev
+```
+
+---
+
+### 🚀 Hono Server
+
+Build high-performance web APIs with Hono and AI agent endpoints.
+
+**Template ID:** `hono-server`
+
+**Use Cases:**
+- REST APIs with AI capabilities
+- Serverless agent deployments
+- Edge runtime agents
+- High-performance backends
+
+**What's Included:**
+- Hono web framework setup
+- RESTful agent endpoints
+- CORS configuration
+- Request validation
+
+**Key Features:**
+- Ultra-fast routing
+- Middleware support
+- Edge runtime compatible
+- TypeScript-first
+
+**Create this template:**
+
+```bash
+adk new api-server --template hono-server
+```
+
+**API Endpoints:**
+
+```bash
+POST /api/chat
+GET /api/health
+```
+
+**Example request:**
+
+```bash
+curl -X POST http://localhost:3000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Hello, agent!"}'
+```
+
+**Deploy to:**
+- Cloudflare Workers
+- Deno Deploy
+- Vercel Edge Functions
+- AWS Lambda
+
+---
+
+### 🔌 MCP Starter
+
+Integrate with Model Context Protocol (MCP) servers for enhanced agent capabilities.
+
+**Template ID:** `mcp-starter`
+
+**Use Cases:**
+- Agents with external tool access
+- Integration with MCP ecosystems
+- Enhanced agent capabilities
+- IDE and editor integrations
+
+**What's Included:**
+- MCP client setup
+- Server connection handling
+- Tool integration examples
+- Configuration templates
+
+**Key Features:**
+- Connect to MCP servers
+- Access external tools
+- Extend agent capabilities
+- Resource management
+
+**Create this template:**
+
+```bash
+adk new mcp-agent --template mcp-starter
+```
+
+**Configuration:**
+
+```typescript
+import { AgentBuilder } from '@iqai/adk';
+import { McpTools } from '@iqai/adk/mcp';
+
+const tools = await McpTools.fromRemoteServer({
+  command: 'npx',
+  args: ['-y', '@modelcontextprotocol/server-filesystem'],
+});
+
+const agent = new AgentBuilder()
+  .withName('MCP Agent')
+  .withModel('gpt-4')
+  .withTools(tools)
+  .buildLlm();
+```
+
+**Compatible MCP Servers:**
+- Filesystem
+- Database
+- HTTP APIs
+- Custom servers
+
+---
+
+### 🌓 Near Shade Agent
+
+Build agents that interact with the NEAR blockchain using Shade.
+
+**Template ID:** `shade-agent`
+
+**Use Cases:**
+- Blockchain interaction agents
+- DeFi assistants
+- NFT management bots
+- Web3 automation
+
+**What's Included:**
+- Near Shade integration
+- Wallet connection
+- Transaction handling
+- Blockchain queries
+
+**Key Features:**
+- NEAR Protocol integration
+- Smart contract interaction
+- Token transfers
+- Account management
+
+**Create this template:**
+
+```bash
+adk new near-agent --template shade-agent
+```
+
+**Configuration:**
+
+```env
+NEAR_NETWORK=testnet
+NEAR_ACCOUNT_ID=your-account.testnet
+NEAR_PRIVATE_KEY=your_private_key_here
+OPENAI_API_KEY=your_openai_key_here
+```
+
+**Example operations:**
+- Check wallet balance
+- Transfer NEAR tokens
+- Query smart contracts
+- Deploy contracts
+
+---
+
+### ⚡ Next.js Starter
+
+Full-stack AI agent application with Next.js and Tailwind CSS.
+
+**Template ID:** `next-js-starter`
+
+**Use Cases:**
+- Full-stack AI applications
+- Customer-facing chat interfaces
+- SaaS products with AI
+- Interactive web experiences
+
+**What's Included:**
+- Next.js 14+ with App Router
+- Tailwind CSS styling
+- API routes for agents
+- Modern UI components
+- Responsive design
+
+**Key Features:**
+- Server and client components
+- Streaming responses
+- Beautiful chat UI
+- SEO optimized
+- Production ready
+
+**Create this template:**
+
+```bash
+adk new ai-app --template next-js-starter
+```
+
+**Project Structure:**
+
+```bash
+ai-app/
+├── app/
+│   ├── api/
+│   │   └── chat/
+│   │       └── route.ts       # Agent API endpoint
+│   ├── page.tsx               # Home page with chat UI
+│   └── layout.tsx             # Root layout
+├── agents/
+│   └── agent.ts               # Agent definition
+├── components/
+│   ├── chat.tsx               # Chat component
+│   └── message.tsx            # Message component
+├── public/                     # Static assets
+├── styles/
+│   └── globals.css            # Global styles
+└── package.json
+```
+
+**Development:**
+
+```bash
+npm run dev
+```
+
+Navigate to `http://localhost:3000` to see your AI chat interface.
+
+**Deploy to:**
+- Vercel (recommended)
+- Netlify
+- AWS Amplify
+- Self-hosted
+
+---
+
+## Template Comparison
+
+| Template | Complexity | Use Case | Integration |
+|----------|------------|----------|-------------|
+| Simple Agent | Beginner | General purpose | None |
+| Discord Bot | Intermediate | Discord servers | Discord.js |
+| Telegram Bot | Intermediate | Telegram chats | Telegraf |
+| Hono Server | Intermediate | REST APIs | Hono |
+| MCP Starter | Advanced | Tool integration | MCP |
+| Shade Agent | Advanced | Blockchain | NEAR |
+| Next.js Starter | Advanced | Full-stack web | Next.js |
+
+## Template Features Matrix
+
+| Feature | Simple | Discord | Telegram | Hono | MCP | Shade | Next.js |
+|---------|--------|---------|----------|------|-----|-------|----------|
+| TypeScript | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| CLI Testing | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Web UI | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| External Integration | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Production Ready | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Hot Reload Support | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+## Customizing Templates
+
+All templates are fully customizable. After creation:
+
+<Steps>
+
+### Modify agent configuration
+
+Edit `agents/agent.ts` to change your agent's behavior, model, or tools.
+
+### Add custom tools
+
+Create new tools in `src/tools/` and register them with your agent.
+
+### Update environment variables
+
+Configure API keys and settings in `.env`.
+
+### Extend functionality
+
+Add new files and features following TypeScript best practices.
+
+</Steps>
+
+## Common Template Structure
+
+All templates share a similar structure:
+
+```bash
+project-name/
+├── agents/              # Agent definitions for CLI
+│   └── agent.ts
+├── src/                 # Source code
+│   ├── index.ts        # Main entry point
+│   ├── tools/          # Custom tools (optional)
+│   └── config/         # Configuration (optional)
+├── .env.example         # Environment template
+├── package.json         # Dependencies and scripts
+├── tsconfig.json        # TypeScript configuration
+└── README.md            # Template documentation
+```
+
+## Testing Templates
+
+All templates support testing with the CLI:
+
+**Terminal chat:**
+
+```bash
+cd my-project
+adk run
+```
+
+**Web interface:**
+
+```bash
+cd my-project
+adk web
+```
+
+**Production start:**
+
+```bash
+npm run build
+npm start
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+
+<Card title="CLI Commands" icon="terminal" href="/cli/commands">
+  Learn all CLI commands for testing and development
+</Card>
+
+<Card title="Agent Builder" icon="hammer" href="/core/agent-builder">
+  Build custom agents with the AgentBuilder API
+</Card>
+
+<Card title="Tools System" icon="wrench" href="/tools/overview">
+  Add tools to extend agent capabilities
+</Card>
+
+<Card title="Examples" icon="code" href="/examples/simple-agent">
+  Explore complete example implementations
+</Card>
+
+</CardGroup>

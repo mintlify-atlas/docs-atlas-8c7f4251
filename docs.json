@@ -1,122 +1,167 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "ADK-TS",
+  "theme": "palm",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#6366f1",
+    "light": "#818cf8",
+    "dark": "#4f46e5"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/IQAIcom/adk-ts"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/IQAIcom/adk-ts"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Getting Started",
             "pages": [
-              "index",
+              "introduction",
               "quickstart",
-              "development"
+              "installation"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Core Concepts",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "concepts/agents",
+              "concepts/models",
+              "concepts/tools",
+              "concepts/sessions",
+              "concepts/memory",
+              "concepts/flows"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Agents",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "agents/agent-builder",
+              "agents/llm-agent",
+              "agents/workflow-agents",
+              "agents/loop-agent",
+              "agents/langgraph-agent"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Models & Providers",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "models/overview",
+              "models/openai",
+              "models/anthropic",
+              "models/google",
+              "models/ai-sdk",
+              "models/registry"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "tools/overview",
+              "tools/creating-tools",
+              "tools/built-in-tools",
+              "tools/function-tools",
+              "tools/mcp-integration"
+            ]
+          },
+          {
+            "group": "Memory & State",
+            "pages": [
+              "memory/overview",
+              "memory/memory-services",
+              "memory/session-management",
+              "memory/state-management",
+              "memory/artifacts"
+            ]
+          },
+          {
+            "group": "Advanced Features",
+            "pages": [
+              "advanced/flows-processors",
+              "advanced/planning",
+              "advanced/code-execution",
+              "advanced/streaming",
+              "advanced/authentication",
+              "advanced/telemetry"
+            ]
+          },
+          {
+            "group": "CLI Tool",
+            "pages": [
+              "cli/overview",
+              "cli/commands",
+              "cli/templates"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/simple-agent",
+              "examples/multi-agent",
+              "examples/tools-example",
+              "examples/memory-example",
+              "examples/database-sessions"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "API Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Core Classes",
             "pages": [
-              "api-reference/introduction"
+              "api/agent-builder",
+              "api/base-agent",
+              "api/llm-agent",
+              "api/invocation-context"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Models",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "api/base-llm",
+              "api/llm-request",
+              "api/llm-response",
+              "api/llm-registry"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "api/base-tool",
+              "api/tool-context",
+              "api/function-declaration"
+            ]
+          },
+          {
+            "group": "Sessions & Memory",
+            "pages": [
+              "api/session",
+              "api/session-service",
+              "api/memory-service",
+              "api/artifact-service"
+            ]
+          },
+          {
+            "group": "Events & Flows",
+            "pages": [
+              "api/event",
+              "api/event-actions",
+              "api/base-llm-flow"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

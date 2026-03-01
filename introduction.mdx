@@ -1,0 +1,133 @@
+---
+title: "Introduction to ADK-TS"
+description: "Build sophisticated AI agents with multi-LLM support, advanced tools, and flexible conversation flows"
+---
+
+<img src="https://files.catbox.moe/vumztw.png" alt="ADK-TS Logo" width="120" />
+
+## What is ADK-TS?
+
+The Agent Development Kit (ADK) for TypeScript is a comprehensive framework for building sophisticated AI agents with multi-LLM support, advanced tool integration, memory systems, and flexible conversation flows. Built from the ground up for production use, ADK-TS enables developers to create intelligent, autonomous systems that can handle complex multi-step tasks.
+
+## Why ADK-TS?
+
+ADK-TS simplifies the complexity of building AI agents by providing a unified interface across multiple LLM providers and a robust set of tools for creating production-ready systems.
+
+<CardGroup cols={2}>
+  <Card title="Multi-provider support" icon="layer-group">
+    Seamlessly integrate OpenAI, Anthropic, Google Gemini, and other leading providers with a single API
+  </Card>
+  <Card title="Extensible tools" icon="wrench">
+    Define custom tools with declarative schemas for intelligent LLM integration
+  </Card>
+  <Card title="Advanced reasoning" icon="brain">
+    Complete reasoning loop implementation for complex task execution and planning
+  </Card>
+  <Card title="Memory systems" icon="database">
+    Persistent memory and context retention for learning from past interactions
+  </Card>
+  <Card title="Real-time streaming" icon="bolt">
+    Support for streaming responses and dynamic user interactions
+  </Card>
+  <Card title="Multi-agent orchestration" icon="diagram-project">
+    Sequential, parallel, and loop-based agent workflows for complex systems
+  </Card>
+</CardGroup>
+
+## Key features
+
+<AccordionGroup>
+  <Accordion icon="robot" title="Multi-Provider LLM Support">
+    ADK-TS provides a unified interface for working with multiple LLM providers:
+    
+    - OpenAI (GPT-4, GPT-3.5)
+    - Anthropic (Claude)
+    - Google (Gemini, Vertex AI)
+    - AI SDK compatibility
+    - Automatic provider registration
+    - Fallback model support
+  </Accordion>
+
+  <Accordion icon="tools" title="Extensible Tool System">
+    Create custom tools with declarative schemas:
+    
+    - Zod schema validation
+    - Type-safe tool definitions
+    - Built-in tools for file operations, HTTP requests, and more
+    - MCP (Model Context Protocol) integration
+    - Function tools with automatic schema generation
+  </Accordion>
+
+  <Accordion icon="brain" title="Advanced Agent Types">
+    Build different types of agents for various use cases:
+    
+    - **LlmAgent**: Single LLM-based agent for straightforward tasks
+    - **LoopAgent**: Iterative planning and execution for complex workflows
+    - **ParallelAgent**: Execute multiple agents concurrently
+    - **SequentialAgent**: Execute agents in sequence
+    - **LangGraphAgent**: Graph-based workflow orchestration
+  </Accordion>
+
+  <Accordion icon="memory" title="Memory & Sessions">
+    Persistent context and state management:
+    
+    - Pluggable memory services (in-memory, Vertex AI RAG)
+    - Session management with database persistence
+    - State management across conversations
+    - Artifact storage and retrieval
+  </Accordion>
+
+  <Accordion icon="code" title="Code Execution">
+    Multiple execution environments for running code:
+    
+    - Local execution (development)
+    - Container-based sandboxing
+    - Vertex AI code execution
+    - Built-in security controls
+  </Accordion>
+</AccordionGroup>
+
+## Quick example
+
+Get started with a simple agent in just a few lines of code:
+
+```typescript
+import { AgentBuilder } from "@iqai/adk";
+
+const response = await AgentBuilder.withModel("gemini-2.5-flash").ask(
+  "What is the capital of France?"
+);
+
+console.log(response);
+```
+
+## Get started
+
+Ready to build your first AI agent? Choose your path:
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get a working agent running in minutes
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Detailed installation guide and setup instructions
+  </Card>
+  <Card title="Core concepts" icon="book" href="/concepts">
+    Learn the fundamental concepts of ADK-TS
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference">
+    Explore the complete API documentation
+  </Card>
+</CardGroup>
+
+## Community and support
+
+Join our community to discuss ideas, ask questions, and share your projects:
+
+- [GitHub Discussions](https://github.com/IQAIcom/adk-ts/discussions)
+- [GitHub Repository](https://github.com/IQAIcom/adk-ts)
+- [NPM Package](https://www.npmjs.com/package/@iqai/adk)
+
+<Note>
+  ADK-TS is open source and licensed under the MIT License. We welcome contributions from the community!
+</Note>

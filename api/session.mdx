@@ -1,0 +1,73 @@
+---
+title: 'Session'
+description: 'Session interface representing a series of interactions between a user and agents'
+icon: 'comments'
+---
+
+## Session Interface
+
+Represents a series of interactions between a user and agents. Sessions store conversation state, events, and metadata that persist across multiple agent interactions.
+
+## Properties
+
+<ResponseField name="id" type="string" required>
+  The unique identifier of the session.
+</ResponseField>
+
+<ResponseField name="appName" type="string" required>
+  The name of the app.
+</ResponseField>
+
+<ResponseField name="userId" type="string" required>
+  The id of the user.
+</ResponseField>
+
+<ResponseField name="state" type="Record<string, any>" required>
+  The state of the session. This is a key-value store that persists across events and can be updated by agents through state deltas.
+  
+  <Note>
+    Keys starting with `temp_` are treated as temporary and won't be persisted to the session state.
+  </Note>
+</ResponseField>
+
+<ResponseField name="events" type="Event[]" required>
+  The events of the session, including:
+  - User input
+  - Model responses
+  - Function calls and responses
+  - Tool executions
+  - State changes
+  
+  Each event represents a discrete action or message in the conversation flow.
+</ResponseField>
+
+<ResponseField name="lastUpdateTime" type="number" required>
+  The last update time of the session (timestamp in milliseconds).
+</ResponseField>
+
+## Usage Example
+
+```typescript
+import { Session } from '@iqai/adk';
+
+// Example session object
+const session: Session = {
+  id: 'session-123',
+  appName: 'my-agent-app',
+  userId: 'user-456',
+  state: {
+    userName: 'John',
+    conversationCount: 5
+  },
+  events: [
+    // Array of Event objects from the conversation
+  ],
+  lastUpdateTime: Date.now()
+};
+```
+
+## Related
+
+- [BaseSessionService](/api/session-service) - Service for managing sessions
+- [MemoryService](/api/memory-service) - Add sessions to long-term memory
+- [State Management](/api/session-service#state-management) - How state is updated

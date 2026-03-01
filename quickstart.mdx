@@ -1,80 +1,256 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Build your first AI agent with ADK-TS in minutes"
 ---
 
-## Get started in three steps
+## Get started in minutes
 
-Get your documentation site running locally and make your first customization.
+This guide will help you create your first AI agent with ADK-TS. You'll learn how to set up the framework, create a simple agent, and make your first query.
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Install ADK-TS">
+    Install the ADK-TS package using your preferred package manager:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
+    <CodeGroup>
+      ```bash npm
+      npm install @iqai/adk
+      ```
+
+      ```bash yarn
+      yarn add @iqai/adk
+      ```
+
+      ```bash pnpm
+      pnpm add @iqai/adk
+      ```
+    </CodeGroup>
+
+    <Note>
+      ADK-TS requires Node.js version 22.0 or higher.
+    </Note>
+  </Step>
+
+  <Step title="Set up your API key">
+    ADK-TS supports multiple LLM providers. For this quickstart, we'll use Google Gemini. Get your API key from [Google AI Studio](https://makersuite.google.com/app/apikey).
+
+    Create a `.env` file in your project root:
+
+    ```bash .env
+    GOOGLE_API_KEY=your_google_api_key_here
+    ```
+
+    <Tip>
+      ADK-TS also supports OpenAI, Anthropic, and other providers. See the [installation guide](/installation) for details.
+    </Tip>
+  </Step>
+
+  <Step title="Create your first agent">
+    Create a new file `agent.ts` and add the following code:
+
+    ```typescript agent.ts
+    import { AgentBuilder } from "@iqai/adk";
+
+    // Simple one-liner agent
+    const response = await AgentBuilder.withModel("gemini-2.5-flash").ask(
+      "What is the capital of France?"
+    );
+
+    console.log(response);
+    ```
+
+    That's it! This creates an agent using Google's Gemini model and asks a question.
+  </Step>
+
+  <Step title="Run your agent">
+    Execute your agent with Node.js:
+
+    ```bash
+    node agent.ts
+    ```
+
+    You should see a response from the AI model with information about Paris being the capital of France.
+  </Step>
+</Steps>
+
+## Add structured output
+
+Let's enhance our agent to return structured data using Zod schemas:
+
+```typescript
+import { AgentBuilder } from "@iqai/adk";
+import { z } from "zod";
+
+// Define the output structure
+const outputSchema = z.object({
+  capital: z.string().describe("The capital city name"),
+  country: z.string().describe("The country name"),
+  population: z.number().optional().describe("Population of the capital city"),
+  funFact: z.string().describe("An interesting fact about the city"),
+});
+
+// Create agent with structured output
+const { runner } = AgentBuilder.withModel("gemini-2.5-flash")
+  .withOutputSchema(outputSchema)
+  .build();
+
+// Ask a question and get typed response
+const response = await runner.ask("Tell me about France");
+
+console.log(`Country: ${response.country}`);
+console.log(`Capital: ${response.capital}`);
+console.log(`Population: ${response.population?.toLocaleString()}`);
+console.log(`Fun fact: ${response.funFact}`);
+```
+
+<Tip>
+  The response is fully typed based on your Zod schema, giving you autocomplete and type safety!
+</Tip>
+
+## Add custom tools
+
+Tools allow your agent to perform actions. Let's create a shopping cart agent with custom tools:
+
+<CodeGroup>
+```typescript agent.ts
+import { AgentBuilder } from "@iqai/adk";
+import { addItemTool, viewCartTool } from "./tools";
+
+const { runner } = AgentBuilder.create("shopping_cart_agent")
+  .withModel("gemini-2.5-flash")
+  .withInstruction(`
+    You are a shopping cart assistant. Help users manage their cart.
+    You can add items and view the cart. Always be helpful with pricing.
+  `)
+  .withTools(addItemTool, viewCartTool)
+  .withQuickSession({ 
+    state: { cart: [], cartCount: 0 } 
+  })
+  .build();
+
+// Interact with the agent
+const response = await runner.ask(
+  "Add 2 apples at $1.50 each to my cart"
+);
+
+console.log(response);
+```
+
+```typescript tools.ts
+import { createTool } from "@iqai/adk";
+import { z } from "zod";
+
+export const addItemTool = createTool({
+  name: "add_item",
+  description: "Add an item to the shopping cart",
+  schema: z.object({
+    item: z.string().describe("Item name"),
+    quantity: z.number().default(1).describe("Quantity to add"),
+    price: z.number().describe("Price per item"),
+  }),
+  fn: ({ item, quantity, price }, context) => {
+    const cart = context.state.get("cart", []);
+    const updatedCart = [...cart, { item, quantity, price }];
     
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
+    context.state.set("cart", updatedCart);
+    context.state.set("cartCount", updatedCart.length);
     
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
+    const total = updatedCart.reduce(
+      (sum, item) => sum + item.quantity * item.price,
+      0
+    );
     
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    return {
+      success: true,
+      message: `Added ${quantity}x ${item} to cart`,
+      cartTotal: total,
+    };
+  },
+});
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+export const viewCartTool = createTool({
+  name: "view_cart",
+  description: "View current shopping cart contents",
+  fn: (_, context) => {
+    const cart = context.state.get("cart", []);
+    const total = cart.reduce(
+      (sum, item) => sum + item.quantity * item.price,
+      0
+    );
+    
+    return {
+      cart,
+      total,
+      itemCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+    };
+  },
+});
+```
+</CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+## Build multi-agent systems
 
-### Step 3: Go live
+Create complex workflows by combining multiple specialized agents:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+```typescript
+import { AgentBuilder } from "@iqai/adk";
+
+// Create specialized sub-agents
+const customerAnalyzer = AgentBuilder.create("customer_analyzer")
+  .withModel("gemini-2.5-flash")
+  .withInstruction("Analyze customer preferences and dietary restrictions")
+  .build();
+
+const menuValidator = AgentBuilder.create("menu_validator")
+  .withModel("gemini-2.5-flash")
+  .withInstruction("Validate menu items against customer preferences")
+  .build();
+
+const orderFinalizer = AgentBuilder.create("order_finalizer")
+  .withModel("gemini-2.5-flash")
+  .withInstruction("Finalize and confirm the order")
+  .build();
+
+// Create orchestrator agent
+const { runner } = AgentBuilder.create("restaurant_order_system")
+  .withModel("gemini-2.5-flash")
+  .withSubAgents([customerAnalyzer, menuValidator, orderFinalizer])
+  .withQuickSession({ 
+    state: {
+      customer_preferences: "",
+      menu_validation: "",
+    }
+  })
+  .build();
+
+// The root agent will delegate to sub-agents as needed
+const response = await runner.ask(
+  "I'd like something vegetarian, not too spicy, around $20"
+);
+```
+
+<Note>
+  The root agent automatically delegates tasks to the appropriate sub-agent based on the query and agent descriptions.
+</Note>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+Now that you've built your first agent, explore more advanced features:
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Installation guide" icon="download" href="/installation">
+    Learn about advanced installation options and CLI tools
+  </Card>
+  <Card title="Core concepts" icon="book" href="/concepts">
+    Understand agents, tools, memory, and sessions
+  </Card>
+  <Card title="Agent types" icon="robot" href="/agents">
+    Explore different agent types for various use cases
+  </Card>
+  <Card title="Examples" icon="code" href="https://github.com/IQAIcom/adk-ts/tree/main/apps/examples">
+    Browse comprehensive examples in the repository
+  </Card>
 </CardGroup>
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+<Warning>
+  Remember to keep your API keys secure and never commit them to version control. Use environment variables or secure secret management.
+</Warning>

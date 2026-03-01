@@ -1,0 +1,266 @@
+---
+title: 'Models & Providers Overview'
+description: 'Comprehensive multi-provider LLM support with automatic registration and unified API'
+icon: 'brain'
+---
+
+## Overview
+
+ADK-TS provides first-class support for multiple LLM providers through a unified, provider-agnostic API. The framework automatically registers providers and handles model selection through intelligent pattern matching.
+
+## Supported Providers
+
+<CardGroup cols={2}>
+  <Card title="OpenAI" icon="openai" href="/models/openai">
+    GPT-3.5, GPT-4, GPT-4o, o1, and o3 models with streaming support
+  </Card>
+  <Card title="Anthropic" icon="message-bot" href="/models/anthropic">
+    Claude 3 and Claude 4 models with prompt caching
+  </Card>
+  <Card title="Google" icon="google" href="/models/google">
+    Gemini models via Google AI API or Vertex AI with context caching
+  </Card>
+  <Card title="AI SDK" icon="code" href="/models/ai-sdk">
+    Vercel AI SDK integration for any provider
+  </Card>
+</CardGroup>
+
+## Quick Start
+
+### Basic Usage
+
+Simply specify the model name - ADK automatically selects the right provider:
+
+```typescript
+import { AgentBuilder } from '@iqai/adk';
+
+// OpenAI GPT-4
+const agent = AgentBuilder.withModel('gpt-4o').build();
+
+// Anthropic Claude
+const agent = AgentBuilder.withModel('claude-3-5-sonnet-20241022').build();
+
+// Google Gemini
+const agent = AgentBuilder.withModel('gemini-2.5-flash').build();
+```
+
+### Environment Configuration
+
+Set the appropriate API keys for your providers:
+
+```bash .env
+# OpenAI
+OPENAI_API_KEY=sk-...
+
+# Anthropic
+ANTHROPIC_API_KEY=sk-ant-...
+
+# Google AI (API Key)
+GOOGLE_API_KEY=AI...
+
+# Google Vertex AI
+GOOGLE_GENAI_USE_VERTEXAI=true
+GOOGLE_CLOUD_PROJECT=your-project
+GOOGLE_CLOUD_LOCATION=us-central1
+```
+
+## Model Selection
+
+ADK uses the `LlmRegistry` to automatically match model names to providers using regex patterns:
+
+<CodeGroup>
+```typescript OpenAI Patterns
+// Matches these patterns:
+"gpt-3.5-.*"    // gpt-3.5-turbo, gpt-3.5-turbo-16k
+"gpt-4.*"       // gpt-4, gpt-4-turbo, gpt-4-32k
+"gpt-4o.*"      // gpt-4o, gpt-4o-mini
+"gpt-5.*"       // Future GPT-5 models
+"o1-.*"         // o1-preview, o1-mini
+"o3-.*"         // o3 models
+```
+
+```typescript Anthropic Patterns
+// Matches these patterns:
+"claude-3-.*"   // claude-3-opus, claude-3-sonnet, claude-3-haiku
+"claude-.*-4.*" // claude-4 models
+```
+
+```typescript Google Patterns
+// Matches these patterns:
+"gemini-.*"                                      // gemini-2.5-flash, gemini-pro
+"google/.*"                                      // google/gemini-pro
+"projects/.+/locations/.+/endpoints/.+"         // Vertex AI endpoints
+"projects/.+/locations/.+/publishers/google/models/gemini.+" // Vertex AI models
+```
+</CodeGroup>
+
+## Core Features
+
+### Unified API
+
+All providers implement the same `BaseLlm` interface:
+
+```typescript
+import { LLMRegistry } from '@iqai/adk';
+
+// Automatic provider selection
+const llm = LLMRegistry.newLLM('gpt-4o');
+
+// Generate content
+for await (const response of llm.generateContentAsync(request, true)) {
+  console.log(response.text);
+}
+```
+
+### Streaming Support
+
+All providers support streaming responses:
+
+```typescript
+const agent = AgentBuilder.withModel('claude-3-5-sonnet-20241022')
+  .build();
+
+// Stream responses
+for await (const chunk of agent.run('Explain quantum computing', { stream: true })) {
+  process.stdout.write(chunk.text || '');
+}
+```
+
+### Function Calling
+
+All providers support function calling with ADK tools:
+
+```typescript
+import { AgentBuilder, BaseTool } from '@iqai/adk';
+import { z } from 'zod/v4';
+
+class WeatherTool extends BaseTool {
+  name = 'get_weather';
+  description = 'Get current weather';
+  inputSchema = z.object({
+    location: z.string()
+  });
+
+  async execute(input: { location: string }) {
+    return { temp: 72, condition: 'sunny' };
+  }
+}
+
+const agent = AgentBuilder.withModel('gpt-4o')
+  .withTools(new WeatherTool())
+  .build();
+```
+
+### Configuration Options
+
+All providers support common configuration parameters:
+
+<ParamField path="maxOutputTokens" type="number">
+  Maximum number of tokens to generate
+</ParamField>
+
+<ParamField path="temperature" type="number">
+  Controls randomness (0.0 to 2.0). Higher = more creative
+</ParamField>
+
+<ParamField path="topP" type="number">
+  Nucleus sampling parameter (0.0 to 1.0)
+</ParamField>
+
+<ParamField path="topK" type="number">
+  Top-K sampling parameter (Google models only)
+</ParamField>
+
+```typescript
+const agent = AgentBuilder.withModel('gemini-2.5-flash')
+  .withConfig({
+    maxOutputTokens: 2048,
+    temperature: 0.7,
+    topP: 0.9
+  })
+  .build();
+```
+
+## Advanced Features
+
+### Context Caching
+
+Reduce costs and latency by caching prompts (Google and Anthropic):
+
+```typescript
+const agent = AgentBuilder.withModel('claude-3-5-sonnet-20241022')
+  .withInstruction('You are a helpful assistant...')
+  .withCacheConfig({ ttlSeconds: 3600 }) // 1 hour TTL
+  .build();
+```
+
+See provider-specific pages for caching details:
+- [Anthropic Prompt Caching](/models/anthropic#prompt-caching)
+- [Google Context Caching](/models/google#context-caching)
+
+### Rate Limit Handling
+
+ADK automatically detects and throws structured rate limit errors:
+
+```typescript
+import { RateLimitError } from '@iqai/adk';
+
+try {
+  const response = await agent.ask('Hello');
+} catch (error) {
+  if (error instanceof RateLimitError) {
+    console.log('Rate limited:', error.provider, error.model);
+    console.log('Retry after:', error.retryAfter);
+  }
+}
+```
+
+## Registry System
+
+The `LlmRegistry` manages all provider registrations:
+
+```typescript
+import { LLMRegistry, OpenAiLlm, AnthropicLlm, GoogleLlm } from '@iqai/adk';
+
+// Providers are auto-registered on import
+// Manual registration (if needed):
+LLMRegistry.registerLLM(OpenAiLlm);
+LLMRegistry.registerLLM(AnthropicLlm);
+LLMRegistry.registerLLM(GoogleLlm);
+
+// Resolve provider for a model
+const LlmClass = LLMRegistry.resolve('gpt-4o'); // Returns OpenAiLlm
+const llm = new LlmClass('gpt-4o');
+
+// Create instance directly
+const llm = LLMRegistry.newLLM('claude-3-5-sonnet-20241022');
+```
+
+For custom providers and registry details, see [Registry documentation](/models/registry).
+
+## Provider Comparison
+
+| Feature | OpenAI | Anthropic | Google | AI SDK |
+|---------|--------|-----------|--------|--------|
+| Streaming | ✓ | ✓ | ✓ | ✓ |
+| Function Calling | ✓ | ✓ | ✓ | ✓ |
+| Vision | ✓ | ✓ | ✓ | ✓ |
+| Context Caching | ✗ | ✓ | ✓ | Provider-dependent |
+| Max Context | 128K | 200K | 2M | Provider-dependent |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="OpenAI Provider" icon="openai" href="/models/openai">
+    Learn about GPT models and configuration
+  </Card>
+  <Card title="Anthropic Provider" icon="message-bot" href="/models/anthropic">
+    Explore Claude models and prompt caching
+  </Card>
+  <Card title="Google Provider" icon="google" href="/models/google">
+    Configure Gemini with API or Vertex AI
+  </Card>
+  <Card title="AI SDK Integration" icon="code" href="/models/ai-sdk">
+    Use any provider via Vercel AI SDK
+  </Card>
+</CardGroup>

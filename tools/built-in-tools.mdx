@@ -1,0 +1,572 @@
+---
+title: Built-in Tools
+description: Complete reference for ADK-TS built-in tools
+---
+
+## Overview
+
+ADK-TS includes a comprehensive library of pre-built tools organized into three categories:
+
+- **Default Tools** - File operations, web access, and shell execution
+- **Common Tools** - HTTP requests, user interaction, memory, and agent delegation
+- **Memory Tools** - Advanced memory management operations
+
+## Default Tools
+
+These tools provide fundamental file system and web operations.
+
+### ReadTool
+
+Read file contents from the filesystem.
+
+```typescript
+import { ReadTool } from '@iqai/adk';
+
+const readTool = new ReadTool();
+
+// The agent can use this to read files
+const agent = new AgentBuilder()
+  .withTools([readTool])
+  .buildLlm();
+```
+
+<ParamField path="filePath" type="string" required>
+  Path to the file to read
+</ParamField>
+
+<ParamField path="offset" type="number">
+  Line number to start reading from (0-based)
+</ParamField>
+
+<ParamField path="limit" type="number">
+  Number of lines to read
+</ParamField>
+
+### WriteTool
+
+Write content to files.
+
+```typescript
+import { WriteTool } from '@iqai/adk';
+
+const writeTool = new WriteTool();
+```
+
+<ParamField path="filePath" type="string" required>
+  Path to the file to write
+</ParamField>
+
+<ParamField path="content" type="string" required>
+  Content to write to the file
+</ParamField>
+
+### EditTool
+
+Edit existing files with search and replace.
+
+```typescript
+import { EditTool } from '@iqai/adk';
+
+const editTool = new EditTool();
+```
+
+<ParamField path="filePath" type="string" required>
+  Path to the file to edit
+</ParamField>
+
+<ParamField path="oldString" type="string" required>
+  Text to search for
+</ParamField>
+
+<ParamField path="newString" type="string" required>
+  Text to replace with
+</ParamField>
+
+<ParamField path="replaceAll" type="boolean">
+  Replace all occurrences (default: false)
+</ParamField>
+
+### GlobTool
+
+Search for files matching patterns.
+
+```typescript
+import { GlobTool } from '@iqai/adk';
+
+const globTool = new GlobTool();
+```
+
+<ParamField path="pattern" type="string" required>
+  Glob pattern (e.g., "**/*.ts", "src/**/*.js")
+</ParamField>
+
+<ParamField path="path" type="string">
+  Directory to search in (defaults to current directory)
+</ParamField>
+
+### GrepTool
+
+Search file contents using regex patterns.
+
+```typescript
+import { GrepTool } from '@iqai/adk';
+
+const grepTool = new GrepTool();
+```
+
+<ParamField path="pattern" type="string" required>
+  Regex pattern to search for
+</ParamField>
+
+<ParamField path="path" type="string">
+  Directory to search in
+</ParamField>
+
+<ParamField path="include" type="string">
+  File pattern to include (e.g., "*.js", "*.{ts,tsx}")
+</ParamField>
+
+### BashTool
+
+Execute terminal commands with security restrictions.
+
+<Warning>
+  **Security Critical**: BashTool is disabled by default. Only enable in trusted, sandboxed environments.
+</Warning>
+
+```typescript
+import { BashTool } from '@iqai/adk';
+
+// Whitelist mode (recommended)
+const bashTool = new BashTool({
+  enabled: true,
+  mode: 'whitelist',
+  allowedCommands: ['ls', 'pwd', 'echo', 'cat', 'grep'],
+  maxTimeout: 30000
+});
+
+// Sandboxed mode (Docker required)
+const sandboxedBash = new BashTool({
+  enabled: true,
+  mode: 'sandboxed',
+  dockerImage: 'alpine:latest',
+  maxTimeout: 30000
+});
+
+// Unrestricted mode (DANGEROUS - dev only)
+const unrestrictedBash = new BashTool({
+  enabled: true,
+  mode: 'unrestricted',  // Not recommended
+  maxTimeout: 30000
+});
+```
+
+**Configuration Options:**
+
+<ParamField path="enabled" type="boolean" required>
+  Must be explicitly set to true
+</ParamField>
+
+<ParamField path="mode" type="string" required>
+  Security mode: `whitelist`, `sandboxed`, or `unrestricted`
+</ParamField>
+
+<ParamField path="allowedCommands" type="string[]">
+  Commands allowed in whitelist mode (defaults to safe commands)
+</ParamField>
+
+<ParamField path="dockerImage" type="string">
+  Docker image for sandboxed mode (default: alpine:latest)
+</ParamField>
+
+<ParamField path="maxTimeout" type="number">
+  Command timeout in milliseconds (default: 30000)
+</ParamField>
+
+### WebFetchTool
+
+Fetch content from web URLs.
+
+```typescript
+import { WebFetchTool } from '@iqai/adk';
+
+const webFetchTool = new WebFetchTool();
+```
+
+<ParamField path="url" type="string" required>
+  URL to fetch
+</ParamField>
+
+### WebSearchTool
+
+Perform web searches using Google.
+
+```typescript
+import { WebSearchTool } from '@iqai/adk';
+
+const webSearchTool = new WebSearchTool({
+  apiKey: process.env.GOOGLE_API_KEY!,
+  searchEngineId: process.env.GOOGLE_SEARCH_ENGINE_ID!
+});
+```
+
+<ParamField path="query" type="string" required>
+  Search query
+</ParamField>
+
+<ParamField path="numResults" type="number">
+  Number of results to return (default: 10)
+</ParamField>
+
+## Common Tools
+
+Tools for HTTP requests, user interaction, and system operations.
+
+### HttpRequestTool
+
+Make HTTP requests to external APIs.
+
+```typescript
+import { HttpRequestTool } from '@iqai/adk';
+
+const httpTool = new HttpRequestTool();
+```
+
+**Parameters:**
+
+<ParamField path="url" type="string" required>
+  URL to send the request to
+</ParamField>
+
+<ParamField path="method" type="string">
+  HTTP method: GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS (default: GET)
+</ParamField>
+
+<ParamField path="headers" type="object">
+  Request headers
+</ParamField>
+
+<ParamField path="body" type="string">
+  Request body (typically JSON string)
+</ParamField>
+
+<ParamField path="params" type="object">
+  URL query parameters
+</ParamField>
+
+<ParamField path="timeout" type="number">
+  Request timeout in milliseconds (default: 10000)
+</ParamField>
+
+**Example:**
+
+```typescript
+// Agent can make API calls
+const response = await agent.ask(
+  'Get the latest Bitcoin price from https://api.example.com/btc/price'
+);
+```
+
+### FileOperationsTool
+
+Comprehensive file system operations.
+
+```typescript
+import { FileOperationsTool } from '@iqai/adk';
+
+const fileOpsTool = new FileOperationsTool({
+  basePath: process.cwd()  // Restrict operations to this directory
+});
+```
+
+**Parameters:**
+
+<ParamField path="operation" type="string" required>
+  Operation: `read`, `write`, `append`, `delete`, `exists`, `list`, `mkdir`
+</ParamField>
+
+<ParamField path="filepath" type="string" required>
+  Path to file or directory
+</ParamField>
+
+<ParamField path="content" type="string">
+  Content for write/append operations
+</ParamField>
+
+<ParamField path="encoding" type="string">
+  File encoding (default: utf8)
+</ParamField>
+
+**Example:**
+
+```typescript
+// Agent can perform various file operations
+const agent = new AgentBuilder()
+  .withTools([fileOpsTool])
+  .buildLlm();
+
+await agent.ask('List all files in the current directory');
+await agent.ask('Create a new directory called "output"');
+await agent.ask('Write "Hello World" to output/test.txt');
+```
+
+### UserInteractionTool
+
+Prompt users for input during agent execution.
+
+```typescript
+import { UserInteractionTool } from '@iqai/adk';
+
+const userTool = new UserInteractionTool();
+```
+
+<ParamField path="message" type="string" required>
+  Message to display to the user
+</ParamField>
+
+<ParamField path="type" type="string">
+  Input type: `text`, `confirmation`, `choice`
+</ParamField>
+
+### GetUserChoiceTool
+
+Present multiple choice options to users.
+
+```typescript
+import { GetUserChoiceTool } from '@iqai/adk';
+
+const choiceTool = new GetUserChoiceTool();
+```
+
+<ParamField path="message" type="string" required>
+  Question to ask the user
+</ParamField>
+
+<ParamField path="choices" type="string[]" required>
+  Available options
+</ParamField>
+
+### GoogleSearchTool
+
+Google search with grounding (requires Google AI).
+
+```typescript
+import { GoogleSearchTool } from '@iqai/adk';
+
+const googleSearch = new GoogleSearchTool();
+```
+
+### RecallMemoryTool
+
+Recall information from conversation memory.
+
+```typescript
+import { RecallMemoryTool } from '@iqai/adk';
+
+const recallTool = new RecallMemoryTool();
+```
+
+<ParamField path="query" type="string" required>
+  Search query for memory recall
+</ParamField>
+
+### PreloadMemoryTool
+
+Preload memory context at the start of a conversation.
+
+```typescript
+import { PreloadMemoryTool } from '@iqai/adk';
+
+const preloadTool = new PreloadMemoryTool();
+```
+
+### LoadArtifactsTool
+
+Load files attached to the session.
+
+```typescript
+import { LoadArtifactsTool } from '@iqai/adk';
+
+const artifactsTool = new LoadArtifactsTool();
+```
+
+<ParamField path="filename" type="string" required>
+  Name of the artifact to load
+</ParamField>
+
+### AgentTool
+
+Delegate tasks to other agents.
+
+```typescript
+import { AgentTool } from '@iqai/adk';
+
+const specialistAgent = new AgentBuilder()
+  .withName('specialist')
+  .withModel('gpt-4')
+  .buildLlm();
+
+const agentTool = new AgentTool({
+  agent: specialistAgent,
+  name: 'consult_specialist',
+  description: 'Consult a specialist agent for complex queries'
+});
+```
+
+### TransferToAgentTool
+
+Transfer conversation control to another agent.
+
+```typescript
+import { TransferToAgentTool } from '@iqai/adk';
+
+const transferTool = new TransferToAgentTool({
+  targetAgent: specialistAgent,
+  transferMessage: 'Transferring to specialist...'
+});
+```
+
+### ExitLoopTool
+
+Exit from loop agent iterations.
+
+```typescript
+import { ExitLoopTool } from '@iqai/adk';
+
+const exitTool = new ExitLoopTool();
+```
+
+## Memory Tools
+
+Advanced memory management for agents.
+
+### WriteMemoryTool
+
+Store information in long-term memory.
+
+```typescript
+import { WriteMemoryTool } from '@iqai/adk';
+
+const writeMemoryTool = new WriteMemoryTool();
+```
+
+<ParamField path="content" type="string" required>
+  Content to store in memory
+</ParamField>
+
+<ParamField path="metadata" type="object">
+  Additional metadata for the memory entry
+</ParamField>
+
+### ForgetMemoryTool
+
+Remove information from memory.
+
+```typescript
+import { ForgetMemoryTool } from '@iqai/adk';
+
+const forgetTool = new ForgetMemoryTool();
+```
+
+<ParamField path="query" type="string" required>
+  Query to identify memories to forget
+</ParamField>
+
+### GetSessionDetailsTool
+
+Retrieve current session information.
+
+```typescript
+import { GetSessionDetailsTool } from '@iqai/adk';
+
+const sessionTool = new GetSessionDetailsTool();
+```
+
+Returns:
+- Session ID
+- User ID
+- App name
+- Creation time
+- Last activity
+- Session metadata
+
+## Using Multiple Tools
+
+Combine tools for powerful agent capabilities:
+
+```typescript
+import {
+  AgentBuilder,
+  ReadTool,
+  WriteTool,
+  EditTool,
+  HttpRequestTool,
+  RecallMemoryTool,
+  WriteMemoryTool
+} from '@iqai/adk';
+
+const agent = new AgentBuilder()
+  .withName('multi_tool_agent')
+  .withModel('gpt-4')
+  .withTools([
+    // File operations
+    new ReadTool(),
+    new WriteTool(),
+    new EditTool(),
+    
+    // HTTP requests
+    new HttpRequestTool(),
+    
+    // Memory management
+    new RecallMemoryTool(),
+    new WriteMemoryTool()
+  ])
+  .withInstruction(`
+    You are a helpful assistant with access to file operations,
+    HTTP requests, and memory management. Use tools as needed to
+    accomplish user requests.
+  `)
+  .buildLlm();
+
+const response = await agent.ask(
+  'Read package.json, fetch latest version from npm API, and update the version field'
+);
+```
+
+## Tool Security Considerations
+
+<Warning>
+  Always validate tool inputs and restrict file system access to trusted directories.
+</Warning>
+
+### File System Tools
+
+- Use `basePath` option in `FileOperationsTool` to restrict access
+- Never expose tools with unrestricted file system access to untrusted users
+- Validate file paths to prevent directory traversal attacks
+
+### Bash Tool
+
+- **Never** use `unrestricted` mode in production
+- Prefer `whitelist` mode with minimal command set
+- Use `sandboxed` mode for untrusted operations (requires Docker)
+- Set appropriate timeouts to prevent resource exhaustion
+
+### HTTP Tools
+
+- Validate URLs before making requests
+- Set reasonable timeouts
+- Be cautious with user-provided URLs
+- Consider rate limiting for external API calls
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Creating Tools" icon="wrench" href="/tools/creating-tools">
+    Learn how to create custom tools
+  </Card>
+  
+  <Card title="MCP Integration" icon="plug" href="/tools/mcp-integration">
+    Connect to external MCP servers
+  </Card>
+</CardGroup>

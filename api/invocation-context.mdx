@@ -1,0 +1,528 @@
+---
+title: InvocationContext
+description: Execution context container for agent invocations
+---
+
+## Overview
+
+The `InvocationContext` class represents the data and state of a single agent invocation. It tracks the execution lifecycle, manages services, handles cost tracking, and provides context propagation for multi-agent workflows.
+
+**Location:** `@iqai/adk` package, exported from `packages/adk/src/agents/invocation-context.ts:124`
+
+## Key Concepts
+
+### Invocation Hierarchy
+
+An **invocation**:
+1. Starts with a user message and ends with a final response
+2. Can contain one or multiple agent calls
+3. Is handled by `runner.runAsync()`
+4. Runs an agent until it doesn't request transfer to another agent
+
+An **agent call**:
+1. Is handled by `agent.run()`
+2. Ends when `agent.run()` completes
+
+An **LLM agent call**:
+- Contains one or multiple steps
+- Runs steps in a loop until:
+  - A final response is generated
+  - The agent transfers to another agent
+  - `endInvocation` is set to true
+
+A **step**:
+1. Calls the LLM once and yields its response
+2. Calls tools if requested and yields their responses
+3. Ends when done calling LLM and tools, or if `endInvocation` is set to true
+
+```
+┌─────────────────────── invocation ──────────────────────────┐
+┌──────────── llm_agent_call_1 ────────────┐ ┌─ agent_call_2 ─┐
+┌──── step_1 ────────┐ ┌───── step_2 ──────┐
+[llm_generate] [execute_tool] [llm_generate] [transfer]
+```
+
+## Constructor
+
+<ParamField path="options" type="object" required>
+  Configuration options for the invocation context
+</ParamField>
+
+**Constructor Options:**
+
+<ParamField path="options.sessionService" type="BaseSessionService" required>
+  Session service for managing conversation state
+</ParamField>
+
+<ParamField path="options.agent" type="BaseAgent" required>
+  The current agent for this context
+</ParamField>
+
+<ParamField path="options.session" type="Session" required>
+  The current session instance
+</ParamField>
+
+<ParamField path="options.pluginManager" type="PluginManager" required>
+  Plugin manager for lifecycle hooks
+</ParamField>
+
+<ParamField path="options.invocationId" type="string">
+  Unique invocation ID (auto-generated if not provided)
+</ParamField>
+
+<ParamField path="options.branch" type="string">
+  Branch identifier for multi-agent workflows (format: "agent_1.agent_2.agent_3")
+</ParamField>
+
+<ParamField path="options.userContent" type="Content">
+  The user content that started this invocation
+</ParamField>
+
+<ParamField path="options.memoryService" type="MemoryService">
+  Memory service for long-term storage
+</ParamField>
+
+<ParamField path="options.artifactService" type="BaseArtifactService">
+  Artifact service for file management
+</ParamField>
+
+<ParamField path="options.endInvocation" type="boolean" default="false">
+  Whether to end this invocation
+</ParamField>
+
+<ParamField path="options.liveRequestQueue" type="LiveRequestQueue">
+  Queue for receiving live requests
+</ParamField>
+
+<ParamField path="options.activeStreamingTools" type="Record<string, ActiveStreamingTool>">
+  Running streaming tools of this invocation
+</ParamField>
+
+<ParamField path="options.transcriptionCache" type="TranscriptionEntry[]">
+  Cache for audio/video transcription data
+</ParamField>
+
+<ParamField path="options.runConfig" type="RunConfig">
+  Runtime configuration for this invocation
+</ParamField>
+
+<ParamField path="options.contextCacheConfig" type="ContextCacheConfig">
+  Context caching configuration
+</ParamField>
+
+<ParamField path="options.transferContext" type="TransferContext">
+  Transfer context for multi-agent workflows
+</ParamField>
+
+<ParamField path="options.spanCounters" type="SpanCounters">
+  Telemetry span counters (llm, tool, agent)
+</ParamField>
+
+```typescript
+import { InvocationContext, PluginManager } from "@iqai/adk";
+
+const context = new InvocationContext({
+  sessionService: mySessionService,
+  agent: myAgent,
+  session: mySession,
+  pluginManager: new PluginManager(plugins),
+  invocationId: "e-123abc",
+  branch: "coordinator.researcher"
+});
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:221`
+
+## Properties
+
+### Readonly Properties
+
+<ResponseField name="invocationId" type="string">
+  Unique identifier for this invocation.
+</ResponseField>
+
+<ResponseField name="sessionService" type="BaseSessionService">
+  Session service instance.
+</ResponseField>
+
+<ResponseField name="memoryService" type="MemoryService | undefined">
+  Memory service instance if configured.
+</ResponseField>
+
+<ResponseField name="artifactService" type="BaseArtifactService | undefined">
+  Artifact service instance if configured.
+</ResponseField>
+
+<ResponseField name="pluginManager" type="PluginManager">
+  Plugin manager for lifecycle hooks.
+</ResponseField>
+
+<ResponseField name="branch" type="string | undefined">
+  Branch identifier showing the agent hierarchy path (e.g., "agent_1.agent_2.agent_3"). Used when sub-agents shouldn't see peer agents' conversation history.
+</ResponseField>
+
+<ResponseField name="session" type="Session">
+  Current session instance containing conversation history and state.
+</ResponseField>
+
+<ResponseField name="userContent" type="Content | undefined">
+  The user content that started this invocation.
+</ResponseField>
+
+<ResponseField name="contextCacheConfig" type="ContextCacheConfig | undefined">
+  Context caching configuration. When present, enables reuse of cached LLM context across agent calls.
+</ResponseField>
+
+### Mutable Properties
+
+<ResponseField name="agent" type="BaseAgent">
+  The current agent for this context.
+</ResponseField>
+
+<ResponseField name="endInvocation" type="boolean">
+  Set to true in callbacks or tools to terminate this invocation.
+</ResponseField>
+
+```typescript
+// In a tool or callback
+context.endInvocation = true; // Stops the invocation
+```
+
+<ResponseField name="liveRequestQueue" type="LiveRequestQueue | undefined">
+  Queue to receive live audio/video requests.
+</ResponseField>
+
+<ResponseField name="activeStreamingTools" type="Record<string, ActiveStreamingTool> | undefined">
+  Currently running streaming tools.
+</ResponseField>
+
+<ResponseField name="transcriptionCache" type="TranscriptionEntry[] | undefined">
+  Cache for audio/video transcription data.
+</ResponseField>
+
+<ResponseField name="runConfig" type="RunConfig | undefined">
+  Runtime configuration for this invocation.
+</ResponseField>
+
+<ResponseField name="transferContext" type="TransferContext | undefined">
+  Transfer context tracking agent transfer chain for multi-agent workflows.
+</ResponseField>
+
+## Computed Properties
+
+### appName (getter)
+
+Gets the application name from the session.
+
+**Returns:** `string`
+
+```typescript
+const appName = context.appName;
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:266`
+
+### userId (getter)
+
+Gets the user ID from the session.
+
+**Returns:** `string`
+
+```typescript
+const userId = context.userId;
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:273`
+
+## Methods
+
+### incrementLlmCallCount()
+
+Tracks the number of LLM calls made and enforces the limit if configured.
+
+**Throws:** `LlmCallsLimitExceededError` if the limit is exceeded.
+
+```typescript
+context.incrementLlmCallCount();
+// Increments counter and checks against runConfig.maxLlmCalls
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:282`
+
+### nextLlmSpanIndex()
+
+Returns the next LLM span index for telemetry.
+
+**Returns:** `number`
+
+```typescript
+const spanIndex = context.nextLlmSpanIndex();
+// Returns: 1, 2, 3, ...
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:291`
+
+### nextToolSpanIndex()
+
+Returns the next tool span index for telemetry.
+
+**Returns:** `number`
+
+```typescript
+const spanIndex = context.nextToolSpanIndex();
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:298`
+
+### nextAgentSpanIndex()
+
+Returns the next agent span index for telemetry.
+
+**Returns:** `number`
+
+```typescript
+const spanIndex = context.nextAgentSpanIndex();
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:305`
+
+### getSpanCounters()
+
+Exposes shared span counters for child contexts.
+
+**Returns:** `SpanCounters`
+
+```typescript
+const counters = context.getSpanCounters();
+// { llm: 3, tool: 5, agent: 2 }
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:312`
+
+### createChildContext()
+
+Creates a child invocation context for a sub-agent. Inherits most properties from parent while updating agent-specific fields.
+
+<ParamField path="agent" type="BaseAgent" required>
+  The sub-agent for the child context
+</ParamField>
+
+**Returns:** `InvocationContext`
+
+```typescript
+const childContext = parentContext.createChildContext(subAgent);
+// childContext.branch = "parent.subAgent"
+// childContext.invocationId = same as parent
+// childContext.agent = subAgent
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:319`
+
+## Transfer Context
+
+The `TransferContext` interface tracks multi-agent workflows:
+
+```typescript
+interface TransferContext {
+  /** Array of agent names in transfer order */
+  transferChain: string[];
+  
+  /** Current depth in transfer chain (0 = root) */
+  transferDepth: number;
+  
+  /** Name of the root agent that started the chain */
+  rootAgentName: string;
+  
+  /** Span context of the root agent for linking */
+  rootSpanContext?: SpanContext;
+  
+  /** Span context of the previous agent in the chain */
+  previousSpanContext?: SpanContext;
+}
+```
+
+**Example:**
+```typescript
+// Root agent starts invocation
+context.transferContext = {
+  transferChain: ["coordinator"],
+  transferDepth: 0,
+  rootAgentName: "coordinator"
+};
+
+// After transfer to researcher
+childContext.transferContext = {
+  transferChain: ["coordinator", "researcher"],
+  transferDepth: 1,
+  rootAgentName: "coordinator"
+};
+
+// After researcher transfers to analyst
+grandchildContext.transferContext = {
+  transferChain: ["coordinator", "researcher", "analyst"],
+  transferDepth: 2,
+  rootAgentName: "coordinator"
+};
+```
+
+## Cost Management
+
+The internal `InvocationCostManager` tracks invocation costs:
+
+```typescript
+class InvocationCostManager {
+  private _numberOfLlmCalls = 0;
+  
+  incrementAndEnforceLlmCallsLimit(runConfig?: RunConfig): void {
+    this._numberOfLlmCalls += 1;
+    
+    if (runConfig?.maxLlmCalls > 0 && 
+        this._numberOfLlmCalls > runConfig.maxLlmCalls) {
+      throw new LlmCallsLimitExceededError(
+        `Max number of llm calls limit of ${runConfig.maxLlmCalls} exceeded`
+      );
+    }
+  }
+}
+```
+
+## Utility Functions
+
+### newInvocationContextId()
+
+Generates a new invocation context ID.
+
+**Returns:** `string`
+
+```typescript
+import { newInvocationContextId } from "@iqai/adk";
+
+const id = newInvocationContextId();
+// Returns: "e-550e8400-e29b-41d4-a716-446655440000"
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:80`
+
+## Exceptions
+
+### LlmCallsLimitExceededError
+
+Thrown when the number of LLM calls exceeds the configured limit.
+
+```typescript
+class LlmCallsLimitExceededError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LlmCallsLimitExceededError";
+  }
+}
+```
+
+**Location:** `packages/adk/src/agents/invocation-context.ts:37`
+
+## Usage Examples
+
+<CodeGroup>
+```typescript Basic Usage
+import { InvocationContext, PluginManager } from "@iqai/adk";
+
+const context = new InvocationContext({
+  sessionService,
+  agent: myAgent,
+  session: mySession,
+  pluginManager: new PluginManager([]),
+  userContent: { parts: [{ text: "Hello" }] }
+});
+
+// Access session data
+console.log(context.appName);
+console.log(context.userId);
+console.log(context.session.state);
+
+// Track costs
+context.incrementLlmCallCount();
+```
+
+```typescript Multi-Agent Context
+const rootContext = new InvocationContext({
+  sessionService,
+  agent: coordinatorAgent,
+  session,
+  pluginManager: new PluginManager([]),
+  transferContext: {
+    transferChain: ["coordinator"],
+    transferDepth: 0,
+    rootAgentName: "coordinator"
+  }
+});
+
+// Create child context for sub-agent
+const childContext = rootContext.createChildContext(researcherAgent);
+
+// Child inherits parent properties
+console.log(childContext.invocationId === rootContext.invocationId); // true
+console.log(childContext.branch); // "coordinator.researcher"
+console.log(childContext.transferContext?.transferDepth); // 1
+```
+
+```typescript With Run Configuration
+import { RunConfig } from "@iqai/adk";
+
+const context = new InvocationContext({
+  sessionService,
+  agent: myAgent,
+  session,
+  pluginManager: new PluginManager([]),
+  runConfig: new RunConfig({
+    maxLlmCalls: 10  // Limit to 10 LLM calls
+  })
+});
+
+// This will throw after 10 calls
+try {
+  for (let i = 0; i < 15; i++) {
+    context.incrementLlmCallCount();
+  }
+} catch (error) {
+  console.error(error); // LlmCallsLimitExceededError
+}
+```
+
+```typescript Tool Implementation
+import { createTool } from "@iqai/adk";
+
+const terminatorTool = createTool({
+  name: "finish",
+  description: "Finish the conversation",
+  fn: async (context) => {
+    // End the invocation from within a tool
+    context.endInvocation = true;
+    return "Conversation ended";
+  }
+});
+```
+</CodeGroup>
+
+## Type Definitions
+
+```typescript
+type SpanCounters = { 
+  llm: number; 
+  tool: number; 
+  agent: number; 
+};
+
+interface TransferContext {
+  transferChain: string[];
+  transferDepth: number;
+  rootAgentName: string;
+  rootSpanContext?: SpanContext;
+  previousSpanContext?: SpanContext;
+}
+```
+
+## See Also
+
+- [BaseAgent](/api/base-agent) - Base class that uses InvocationContext
+- [AgentBuilder](/api/agent-builder) - Creates agents that run with InvocationContext
+- [LlmAgent](/api/llm-agent) - LLM agent that uses InvocationContext

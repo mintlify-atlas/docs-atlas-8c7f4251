@@ -1,0 +1,703 @@
+---
+title: MCP Integration
+description: Connect to external tools via the Model Context Protocol
+---
+
+## What is MCP?
+
+The [Model Context Protocol (MCP)](https://modelcontextprotocol.io) is an open standard for connecting AI agents to external tools and data sources. ADK-TS provides full MCP client support, allowing you to:
+
+- Connect to any MCP-compatible server
+- Use pre-built MCP servers from the ecosystem
+- Create custom MCP servers for your own tools
+- Enable bidirectional communication with sampling handlers
+
+## Quick Start
+
+### Using Built-in MCP Servers
+
+ADK-TS includes convenient wrappers for popular MCP servers:
+
+```typescript
+import { McpCoinGecko, AgentBuilder } from '@iqai/adk';
+
+// Create a toolset from built-in MCP server
+const coinGeckoToolset = McpCoinGecko();
+const cryptoTools = await coinGeckoToolset.getTools();
+
+// Use with an agent
+const agent = new AgentBuilder()
+  .withName('crypto_assistant')
+  .withModel('gpt-4')
+  .withTools(cryptoTools)
+  .buildLlm();
+
+const response = await agent.ask('What is the current price of Bitcoin?');
+```
+
+### Custom MCP Server
+
+Connect to any MCP server using `McpToolset`:
+
+```typescript
+import { McpToolset } from '@iqai/adk';
+
+const customToolset = new McpToolset({
+  name: 'Custom MCP Server',
+  description: 'My custom tools',
+  transport: {
+    mode: 'stdio',
+    command: 'npx',
+    args: ['-y', '@my/mcp-server'],
+    env: {
+      API_KEY: process.env.MY_API_KEY,
+      PATH: process.env.PATH
+    }
+  },
+  debug: true,
+  retryOptions: {
+    maxRetries: 3,
+    initialDelay: 200
+  }
+});
+
+const tools = await customToolset.getTools();
+```
+
+## Built-in MCP Servers
+
+ADK-TS provides pre-configured wrappers for popular MCP servers:
+
+### Cryptocurrency & DeFi
+
+<CodeGroup>
+```typescript CoinGecko
+import { McpCoinGecko } from '@iqai/adk';
+
+const toolset = McpCoinGecko();
+const tools = await toolset.getTools();
+```
+
+```typescript CoinGecko Pro
+import { McpCoinGeckoPro } from '@iqai/adk';
+
+const toolset = McpCoinGeckoPro({
+  env: {
+    COINGECKO_PRO_API_KEY: process.env.COINGECKO_PRO_API_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript DeFiLlama
+import { McpDefillama } from '@iqai/adk';
+
+const toolset = McpDefillama({
+  env: {
+    DEFILLAMA_API_KEY: process.env.DEFILLAMA_API_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript DeBank
+import { McpDebank } from '@iqai/adk';
+
+const toolset = McpDebank({
+  env: {
+    DEBANK_API_KEY: process.env.DEBANK_API_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+</CodeGroup>
+
+### Blockchain Protocols
+
+<CodeGroup>
+```typescript NEAR Protocol
+import { McpNearAgent } from '@iqai/adk';
+
+const toolset = McpNearAgent({
+  env: {
+    ACCOUNT_ID: process.env.NEAR_ACCOUNT_ID,
+    ACCOUNT_KEY: process.env.NEAR_ACCOUNT_KEY,
+    NEAR_NETWORK_ID: 'testnet'
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript NEAR Intents
+import { McpNearIntents } from '@iqai/adk';
+
+const toolset = McpNearIntents({
+  env: {
+    ACCOUNT_ID: process.env.NEAR_ACCOUNT_ID,
+    ACCOUNT_KEY: process.env.NEAR_ACCOUNT_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Smart Contract ABI
+import { McpAbi } from '@iqai/adk';
+
+const toolset = McpAbi({
+  env: {
+    CONTRACT_ABI: process.env.CONTRACT_ABI,
+    CONTRACT_ADDRESS: process.env.CONTRACT_ADDRESS,
+    WALLET_PRIVATE_KEY: process.env.WALLET_PRIVATE_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+</CodeGroup>
+
+### Trading & DEX
+
+<CodeGroup>
+```typescript ODOS
+import { McpOdos } from '@iqai/adk';
+
+const toolset = McpOdos({
+  env: {
+    WALLET_PRIVATE_KEY: process.env.WALLET_PRIVATE_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Fraxlend
+import { McpFraxlend } from '@iqai/adk';
+
+const toolset = McpFraxlend({
+  env: {
+    WALLET_PRIVATE_KEY: process.env.WALLET_PRIVATE_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript BAMM
+import { McpBamm } from '@iqai/adk';
+
+const toolset = McpBamm({
+  env: {
+    WALLET_PRIVATE_KEY: process.env.WALLET_PRIVATE_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Upbit
+import { McpUpbit } from '@iqai/adk';
+
+const toolset = McpUpbit({
+  env: {
+    UPBIT_ACCESS_KEY: process.env.UPBIT_ACCESS_KEY,
+    UPBIT_SECRET_KEY: process.env.UPBIT_SECRET_KEY,
+    UPBIT_ENABLE_TRADING: 'true'
+  }
+});
+const tools = await toolset.getTools();
+```
+</CodeGroup>
+
+### Prediction Markets
+
+<CodeGroup>
+```typescript Polymarket
+import { McpPolymarket } from '@iqai/adk';
+
+const toolset = McpPolymarket({
+  env: {
+    FUNDER_ADDRESS: process.env.POLYMARKET_FUNDER_ADDRESS,
+    POLYMARKET_PRIVATE_KEY: process.env.POLYMARKET_PRIVATE_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Kalshi
+import { McpKalshi } from '@iqai/adk';
+
+const toolset = McpKalshi({
+  env: {
+    KALSHI_API_KEY: process.env.KALSHI_API_KEY,
+    KALSHI_PRIVATE_KEY_PATH: './kalshi-private-key.pem'
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Limitless
+import { McpLimitless } from '@iqai/adk';
+
+const toolset = McpLimitless();
+const tools = await toolset.getTools();
+```
+
+```typescript Opinion.trade
+import { McpOpinion } from '@iqai/adk';
+
+const toolset = McpOpinion({
+  env: {
+    OPINION_API_KEY: process.env.OPINION_API_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+</CodeGroup>
+
+### Communication
+
+<CodeGroup>
+```typescript Telegram
+import { McpTelegram } from '@iqai/adk';
+
+const toolset = McpTelegram({
+  env: {
+    TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Discord
+import { McpDiscord } from '@iqai/adk';
+
+const toolset = McpDiscord({
+  env: {
+    DISCORD_TOKEN: process.env.DISCORD_TOKEN
+  }
+});
+const tools = await toolset.getTools();
+```
+</CodeGroup>
+
+### Third-Party Servers
+
+<CodeGroup>
+```typescript Filesystem
+import { McpFilesystem } from '@iqai/adk';
+
+const toolset = McpFilesystem({
+  env: {
+    ALLOWED_DIRECTORIES: '/home/user/workspace,/tmp'
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Memory
+import { McpMemory } from '@iqai/adk';
+
+const toolset = McpMemory();
+const tools = await toolset.getTools();
+```
+
+```typescript Notion
+import { McpNotion } from '@iqai/adk';
+
+const toolset = McpNotion({
+  env: {
+    NOTION_TOKEN: process.env.NOTION_TOKEN
+  }
+});
+const tools = await toolset.getTools();
+```
+
+```typescript Playwright
+import { McpPlaywright } from '@iqai/adk';
+
+const toolset = McpPlaywright();
+const tools = await toolset.getTools();
+```
+
+```typescript Sequential Thinking
+import { McpSequentialThinking } from '@iqai/adk';
+
+const toolset = McpSequentialThinking();
+const tools = await toolset.getTools();
+```
+</CodeGroup>
+
+### IQ AI Ecosystem
+
+<CodeGroup>
+```typescript IQ.wiki
+import { McpIqWiki } from '@iqai/adk';
+
+const toolset = McpIqWiki();
+const tools = await toolset.getTools();
+```
+
+```typescript Agent Tokenization Platform
+import { McpAtp } from '@iqai/adk';
+
+const toolset = McpAtp({
+  env: {
+    ATP_WALLET_PRIVATE_KEY: process.env.ATP_WALLET_PRIVATE_KEY,
+    ATP_API_KEY: process.env.ATP_API_KEY
+  }
+});
+const tools = await toolset.getTools();
+```
+</CodeGroup>
+
+## Advanced Configuration
+
+### MCP Server Options
+
+<ParamField path="env" type="Record<string, any>">
+  Environment variables for the MCP server
+</ParamField>
+
+<ParamField path="debug" type="boolean" default="false">
+  Enable debug logging
+</ParamField>
+
+<ParamField path="description" type="string">
+  Custom description for the toolset
+</ParamField>
+
+<ParamField path="retryOptions" type="object">
+  Retry configuration
+  - `maxRetries` (number): Maximum retry attempts
+  - `initialDelay` (number): Initial delay in milliseconds
+</ParamField>
+
+<ParamField path="samplingHandler" type="SamplingHandler">
+  Handler for MCP sampling requests (see below)
+</ParamField>
+
+### Tool Filtering
+
+Filter which tools to load from an MCP server:
+
+```typescript
+// By tool names
+const toolset = new McpToolset(config, ['get_price', 'get_chart']);
+const tools = await toolset.getTools();
+
+// By custom filter function
+const toolset = new McpToolset(config, (tool, context) => {
+  // Only include tools with 'crypto' in the name
+  return tool.name.includes('crypto');
+});
+const tools = await toolset.getTools();
+```
+
+### Caching
+
+Tools are cached by default. Refresh when needed:
+
+```typescript
+const toolset = McpCoinGecko();
+
+// First call fetches and caches
+const tools1 = await toolset.getTools();
+
+// Second call returns cached tools
+const tools2 = await toolset.getTools();
+
+// Force refresh
+const tools3 = await toolset.refreshTools();
+
+// Disable caching
+const uncachedToolset = new McpToolset({
+  ...config,
+  cacheConfig: { enabled: false }
+});
+```
+
+## Sampling Handlers
+
+Sampling handlers allow MCP servers to request LLM completions through your agent:
+
+### Creating a Sampling Handler
+
+```typescript
+import { createSamplingHandler, LlmResponse } from '@iqai/adk';
+
+const samplingHandler = createSamplingHandler(async (request) => {
+  // request contains:
+  // - messages: Conversation history
+  // - modelPreferences: Suggested models
+  // - systemPrompt: System instructions
+  // - maxTokens: Token limit
+  
+  // Use your agent or model to generate response
+  const agent = new AgentBuilder()
+    .withModel('gpt-4')
+    .withInstruction(request.systemPrompt || 'You are a helpful assistant')
+    .buildLlm();
+  
+  const response = await agent.ask(
+    request.messages[request.messages.length - 1].content
+  );
+  
+  return new LlmResponse({
+    content: {
+      role: 'model',
+      parts: [{ text: response.text }]
+    }
+  });
+});
+```
+
+### Using with MCP Servers
+
+```typescript
+import { McpNearAgent, createSamplingHandler } from '@iqai/adk';
+
+const samplingHandler = createSamplingHandler(async (request) => {
+  // Your sampling logic
+  return new LlmResponse({ /* ... */ });
+});
+
+const toolset = McpNearAgent({
+  env: {
+    ACCOUNT_ID: process.env.NEAR_ACCOUNT_ID,
+    ACCOUNT_KEY: process.env.NEAR_ACCOUNT_KEY
+  },
+  samplingHandler  // Pass handler to MCP server
+});
+
+const tools = await toolset.getTools();
+```
+
+### Dynamic Sampling Handler
+
+Set or remove sampling handlers at runtime:
+
+```typescript
+const toolset = McpNearAgent({ /* ... */ });
+
+// Set handler
+toolset.setSamplingHandler(myHandler);
+
+// Remove handler
+toolset.removeSamplingHandler();
+```
+
+## Creating Custom MCP Servers
+
+Create your own MCP server for custom tools:
+
+```typescript
+import { McpToolset } from '@iqai/adk';
+
+// server.ts - Your MCP server implementation
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+
+const server = new Server(
+  {
+    name: 'my-custom-mcp-server',
+    version: '1.0.0'
+  },
+  {
+    capabilities: {
+      tools: {}
+    }
+  }
+);
+
+// Register tools
+server.setRequestHandler('tools/list', async () => {
+  return {
+    tools: [
+      {
+        name: 'my_tool',
+        description: 'Does something useful',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            input: { type: 'string', description: 'Input data' }
+          },
+          required: ['input']
+        }
+      }
+    ]
+  };
+});
+
+server.setRequestHandler('tools/call', async (request) => {
+  if (request.params.name === 'my_tool') {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({ result: 'Success!' })
+        }
+      ]
+    };
+  }
+  throw new Error('Tool not found');
+});
+
+const transport = new StdioServerTransport();
+await server.connect(transport);
+
+// client.ts - Use your MCP server
+const toolset = new McpToolset({
+  name: 'My Custom Server',
+  transport: {
+    mode: 'stdio',
+    command: 'npx',
+    args: ['tsx', './server.ts']
+  }
+});
+
+const tools = await toolset.getTools();
+```
+
+## Remote MCP Servers
+
+Connect to remote MCP endpoints via HTTP:
+
+```typescript
+import { McpGeneric } from '@iqai/adk';
+
+// Remote server (automatically uses mcp-remote)
+const remoteToolset = McpGeneric(
+  'https://mcp.example.com/api',
+  {
+    env: {
+      API_KEY: process.env.REMOTE_API_KEY
+    }
+  }
+);
+
+const tools = await remoteToolset.getTools();
+```
+
+## Error Handling
+
+```typescript
+import { McpError, McpErrorType } from '@iqai/adk';
+
+try {
+  const toolset = McpCoinGecko();
+  const tools = await toolset.getTools();
+} catch (error) {
+  if (error instanceof McpError) {
+    switch (error.type) {
+      case McpErrorType.CONNECTION_ERROR:
+        console.error('Failed to connect to MCP server');
+        break;
+      case McpErrorType.RESOURCE_CLOSED_ERROR:
+        console.error('MCP toolset was closed');
+        break;
+      default:
+        console.error('MCP error:', error.message);
+    }
+  } else {
+    console.error('Unknown error:', error);
+  }
+}
+```
+
+## Lifecycle Management
+
+Properly close MCP connections:
+
+```typescript
+const toolset = McpCoinGecko();
+
+try {
+  const tools = await toolset.getTools();
+  
+  // Use tools with agent
+  const agent = new AgentBuilder()
+    .withTools(tools)
+    .buildLlm();
+    
+  await agent.ask('Get Bitcoin price');
+} finally {
+  // Clean up
+  await toolset.close();
+}
+
+// Or use dispose()
+await toolset.dispose();
+```
+
+## Best Practices
+
+<Warning>
+  Always validate and sanitize data from external MCP servers before using it in production.
+</Warning>
+
+### Environment Variables
+
+Store sensitive credentials securely:
+
+```typescript
+// Good: Use environment variables
+const toolset = McpNearAgent({
+  env: {
+    ACCOUNT_ID: process.env.NEAR_ACCOUNT_ID,
+    ACCOUNT_KEY: process.env.NEAR_ACCOUNT_KEY
+  }
+});
+
+// Avoid: Hardcoded credentials
+const toolset = McpNearAgent({
+  env: {
+    ACCOUNT_ID: 'my-account.testnet',  // Don't hardcode
+    ACCOUNT_KEY: 'ed25519:...'  // Never commit keys
+  }
+});
+```
+
+### Resource Cleanup
+
+Always close toolsets when done:
+
+```typescript
+const toolsets = [
+  McpCoinGecko(),
+  McpDefillama(),
+  McpNearAgent({ /* ... */ })
+];
+
+try {
+  const allTools = await Promise.all(
+    toolsets.map(t => t.getTools())
+  );
+  
+  // Use tools
+} finally {
+  // Clean up all toolsets
+  await Promise.all(toolsets.map(t => t.close()));
+}
+```
+
+### Error Recovery
+
+Implement retry logic for transient failures:
+
+```typescript
+const toolset = McpCoinGecko({
+  debug: true,
+  retryOptions: {
+    maxRetries: 5,
+    initialDelay: 500
+  }
+});
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Creating Tools" icon="wrench" href="/tools/creating-tools">
+    Learn how to create custom tools
+  </Card>
+  
+  <Card title="Built-in Tools" icon="box" href="/tools/built-in-tools">
+    Explore all built-in tools
+  </Card>
+</CardGroup>
